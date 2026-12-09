@@ -2,7 +2,7 @@
 <html class="dark" lang="en">
 <head>
     <meta charset="utf-8"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
     <title>Aegis Traffic AI - Traffic Vision Pro</title>
     
     <!-- UI Dependencies -->
@@ -41,25 +41,79 @@
         .glass-panel {
             background-color: rgba(30, 41, 59, 0.7);
             backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
         .neon-glow { box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
         .text-glow { text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
         
         /* Custom scrollbar */
-        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.6); }
 
+        /* Hide scrollbar for horizontal mobile filter */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
         /* Nav active state */
-        .nav-active { background-color: rgba(56,189,248,0.1); color: #8ed5ff; box-shadow: 0 0 15px rgba(56,189,248,0.2); }
+        .nav-active { background-color: rgba(56,189,248,0.12); color: #8ed5ff; box-shadow: 0 0 15px rgba(56,189,248,0.2); }
+        .bnav-active { color: #8ed5ff; }
+        .bnav-active .bnav-pill { background-color: rgba(56,189,248,0.16); box-shadow: 0 0 12px rgba(56,189,248,0.25); }
         .filter-active { background-color: #38bdf8; color: #004965; font-weight: 700; }
+
+        /* Safe area bottom padding for notched phones */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
     </style>
 </head>
-<body class="flex h-screen overflow-hidden">
-    <!-- SideNavBar -->
-    <nav class="hidden md:flex flex-col py-6 gap-1 bg-[#171f33] border-r border-white/5 w-[280px] h-screen shrink-0">
+<body class="flex h-[100dvh] w-full overflow-hidden">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="mobile-drawer-backdrop" onclick="closeMobileDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden md:hidden transition-opacity"></div>
+
+    <!-- Mobile Slide-Out Drawer -->
+    <aside id="mobile-drawer" class="fixed top-0 left-0 z-[70] h-[100dvh] w-[270px] bg-[#171f33] border-r border-white/10 flex flex-col py-5 transition-transform duration-300 -translate-x-full md:hidden">
+        <div class="px-4 mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="font-bold text-2xl text-primary tracking-tight">System Core</h1>
+                <p class="text-[11px] text-on-surface-variant mt-1 flex items-center gap-2 font-mono">
+                    <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                    AI Node: Active
+                </p>
+            </div>
+            <button onclick="closeMobileDrawer()" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-white/10 hover:text-white">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="flex flex-col gap-2 px-3 font-mono text-sm overflow-y-auto">
+            <a id="dnav-live" class="nav-active flex items-center gap-3.5 rounded-lg px-3.5 py-3 transition-colors cursor-pointer" onclick="switchView('live')">
+                <span class="material-symbols-outlined">videocam</span>
+                Live Stream
+            </a>
+            <a id="dnav-semarang" class="text-on-surface-variant flex items-center gap-3.5 px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('semarang')">
+                <span class="material-symbols-outlined">location_on</span>
+                <span class="flex-1">CCTV Semarang</span>
+                <span class="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full">76</span>
+            </a>
+            <a id="dnav-image" class="text-on-surface-variant flex items-center gap-3.5 px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('image')">
+                <span class="material-symbols-outlined">image</span>
+                Image Analysis
+            </a>
+            <div class="border-t border-white/10 my-2"></div>
+            <a class="flex items-center gap-3.5 text-on-surface-variant px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+                <span class="material-symbols-outlined">analytics</span>
+                Telemetry
+            </a>
+            <a class="flex items-center gap-3.5 text-on-surface-variant px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+                <span class="material-symbols-outlined">settings</span>
+                Settings
+            </a>
+        </div>
+    </aside>
+
+    <!-- Desktop SideNavBar -->
+    <nav class="hidden md:flex flex-col py-6 gap-1 bg-[#171f33] border-r border-white/5 w-[260px] lg:w-[280px] h-[100dvh] shrink-0">
         <div class="px-4 mb-6">
             <h1 class="font-bold text-3xl text-primary tracking-tight">System Core</h1>
             <p class="text-xs text-on-surface-variant mt-2 flex items-center gap-2 font-mono">
@@ -68,18 +122,15 @@
             </p>
         </div>
         <div class="flex flex-col gap-2 px-2 font-mono text-sm">
-            <!-- Tombol Navigasi Live Stream -->
             <a id="nav-live" class="nav-active flex items-center gap-4 rounded-lg px-4 py-3 transition-colors cursor-pointer" onclick="switchView('live')">
                 <span class="material-symbols-outlined">videocam</span>
                 Live Stream
             </a>
-            <!-- Tombol Navigasi Pantau CCTV Semarang -->
             <a id="nav-semarang" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('semarang')">
                 <span class="material-symbols-outlined">location_on</span>
                 <span class="flex-1">Pantau CCTV Semarang</span>
                 <span class="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full">76</span>
             </a>
-            <!-- Tombol Navigasi Upload Gambar -->
             <a id="nav-image" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('image')">
                 <span class="material-symbols-outlined">image</span>
                 Image Analysis
@@ -96,110 +147,106 @@
     </nav>
     
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col h-screen overflow-hidden relative">
+    <div class="flex-1 flex flex-col h-[100dvh] min-w-0 overflow-hidden relative">
         <!-- TopAppBar -->
-        <header class="flex justify-between items-center w-full px-4 md:px-6 h-16 bg-[#0b1326]/70 backdrop-blur-xl border-b border-white/10 shrink-0 z-50">
-            <div class="flex items-center gap-2 md:gap-4">
-                <h2 class="text-lg font-bold text-primary tracking-tight md:hidden">Aegis AI</h2>
-                <!-- Mobile Quick Nav -->
-                <div class="flex md:hidden items-center gap-1 font-mono text-xs ml-2">
-                    <button id="mnav-live" onclick="switchView('live')" class="nav-active px-2.5 py-1.5 rounded-md">Live</button>
-                    <button id="mnav-semarang" onclick="switchView('semarang')" class="text-on-surface-variant px-2.5 py-1.5 rounded-md">Semarang</button>
-                    <button id="mnav-image" onclick="switchView('image')" class="text-on-surface-variant px-2.5 py-1.5 rounded-md">Image</button>
-                </div>
+        <header class="flex justify-between items-center gap-2 w-full px-3 sm:px-6 h-14 sm:h-16 bg-[#0b1326]/80 backdrop-blur-xl border-b border-white/10 shrink-0 z-40">
+            <div class="flex items-center gap-2 min-w-0">
+                <button onclick="openMobileDrawer()" class="md:hidden p-2 -ml-1 rounded-lg text-on-surface hover:bg-white/10 active:scale-95 transition-all" aria-label="Buka Menu">
+                    <span class="material-symbols-outlined text-[24px] block">menu</span>
+                </button>
+                <h2 class="text-base sm:text-xl font-bold text-primary tracking-tight truncate md:hidden">Aegis AI</h2>
             </div>
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 glass-panel rounded-full px-3 md:px-4 py-1 border-primary/30 neon-glow" id="status-ai">
-                    <span class="w-3 h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')]"></span>
-                    <span class="text-xs font-mono text-on-surface tracking-wider">INITIALIZING AI...</span>
+            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                <div class="flex items-center gap-2 glass-panel rounded-full px-2.5 sm:px-4 py-1 border-primary/30 neon-glow" id="status-ai">
+                    <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')] shrink-0"></span>
+                    <span class="text-[10px] sm:text-xs font-mono text-on-surface tracking-wider whitespace-nowrap">INIT AI...</span>
                 </div>
-                <img class="w-8 h-8 rounded-full border border-white/10 object-cover ml-2 hidden sm:block" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqylBUa25Gq33Plua4oJQHgfbl6NkWO2gw6hurxTmoA3_vRk-q2SSO0Hrxj1lVMcQIEYDxYcDIYwBKfJuXBY1LEdY6U3IkZRcL5YZ0Xzm1FSLhdx_j1anC2u3Ut7mrIwHfPUogd1-uQ9BhCFLt41t7pUv87hjKBhkJT20h4otj5wsJB2C0Us4p0djhsPGio6AoDsdP3uBzLnRimT6zeQ4HcFXhcMhnSHiQjWhwVNaEtykx0PfSauRUHg" alt="Avatar"/>
+                <img class="w-8 h-8 rounded-full border border-white/10 object-cover hidden sm:block" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqylBUa25Gq33Plua4oJQHgfbl6NkWO2gw6hurxTmoA3_vRk-q2SSO0Hrxj1lVMcQIEYDxYcDIYwBKfJuXBY1LEdY6U3IkZRcL5YZ0Xzm1FSLhdx_j1anC2u3Ut7mrIwHfPUogd1-uQ9BhCFLt41t7pUv87hjKBhkJT20h4otj5wsJB2C0Us4p0djhsPGio6AoDsdP3uBzLnRimT6zeQ4HcFXhcMhnSHiQjWhwVNaEtykx0PfSauRUHg" alt="Avatar"/>
             </div>
         </header>
         
-        <main class="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
+        <main id="main-scroll" class="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 pb-24 md:pb-8 custom-scrollbar relative">
             
             <!-- ============================== -->
             <!-- VIEW 1: LIVE STREAM MONITORING -->
             <!-- ============================== -->
             <div id="view-live" class="block">
-                <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
-                        <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Traffic Vision Pro</h2>
-                        <p class="text-lg text-on-surface-variant">Real-time HD Monitoring</p>
+                        <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Traffic Vision Pro</h2>
+                        <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Real-time HD Monitoring</p>
                     </div>
-                    <button onclick="switchView('semarang')" class="self-start sm:self-auto glass-panel hover:border-primary/60 text-primary font-mono text-xs px-4 py-2 rounded-lg flex items-center gap-2 transition-all">
+                    <button onclick="switchView('semarang')" class="w-full sm:w-auto glass-panel hover:border-primary/60 text-primary font-mono text-xs px-4 py-2.5 sm:py-2 rounded-lg flex items-center justify-center gap-2 transition-all active:scale-95">
                         <span class="material-symbols-outlined text-[18px]">location_on</span>
                         Pilih dari 76 CCTV Semarang
                     </button>
                 </div>
                 
                 <!-- Stream Control -->
-                <div class="glass-panel rounded-xl p-4 mb-6 flex flex-col sm:flex-row gap-3 items-center">
+                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 sm:mb-6 flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center">
                     <div class="relative flex-1 w-full">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">link</span>
-                        <input class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2 pl-10 pr-3 text-on-surface font-mono text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none" id="stream-url-input" placeholder="Masukkan link stream HLS (.m3u8) di sini..." type="text"/>
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">link</span>
+                        <input class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 sm:py-2 pl-10 pr-3 text-on-surface font-mono text-xs sm:text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none" id="stream-url-input" placeholder="Masukkan link stream HLS (.m3u8)..." type="url"/>
                     </div>
-                    <button class="w-full sm:w-auto bg-primary-container text-on-primary-container font-bold font-mono text-sm py-2 px-6 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2" id="load-btn">
+                    <button class="w-full sm:w-auto bg-primary-container text-on-primary-container font-bold font-mono text-xs sm:text-sm py-2.5 sm:py-2 px-5 sm:px-6 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0" id="load-btn">
                         <span class="material-symbols-outlined text-[18px]">play_arrow</span>
                         Load Stream
                     </button>
                 </div>
                 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                     <!-- Video Section -->
-                    <div class="lg:col-span-8 flex flex-col gap-6">
+                    <div class="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
                         <div class="glass-panel rounded-xl overflow-hidden relative aspect-video border-white/10 shadow-lg">
                             <div class="absolute inset-0 bg-surface-container-lowest flex items-center justify-center z-0">
                                 <span class="material-symbols-outlined text-outline text-4xl animate-pulse">videocam</span>
                             </div>
                             <video class="absolute inset-0 w-full h-full object-cover z-10" id="video" crossorigin="anonymous" muted autoplay playsinline></video>
                             <canvas class="absolute inset-0 w-full h-full z-20 pointer-events-none" id="overlay"></canvas>
-                            <div class="absolute top-3 left-3 z-30 bg-black/60 backdrop-blur-md rounded px-2.5 py-1 border border-white/10 flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
-                                <span class="font-mono text-xs text-white" id="active-camera-label">LIVE HD</span>
+                            <div class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-30 bg-black/60 backdrop-blur-md rounded px-2 sm:px-2.5 py-1 border border-white/10 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100%-20px)]">
+                                <span class="w-2 h-2 rounded-full bg-error animate-pulse shrink-0"></span>
+                                <span class="font-mono text-[10px] sm:text-xs text-white truncate" id="active-camera-label">LIVE HD</span>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Stats Section -->
-                    <div class="lg:col-span-4 flex flex-col gap-4">
-                        <div class="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
-                            <h3 class="font-bold text-xl text-on-surface">Traffic Statistics</h3>
-                            <button onclick="resetLiveCounts()" class="text-xs font-mono text-on-surface-variant hover:text-primary flex items-center gap-1 transition-colors" title="Reset Hitungan">
+                    <div class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                            <h3 class="font-bold text-lg sm:text-xl text-on-surface">Traffic Statistics</h3>
+                            <button onclick="resetLiveCounts()" class="text-xs font-mono text-on-surface-variant hover:text-primary flex items-center gap-1 py-1 px-2 rounded hover:bg-white/5 transition-colors" title="Reset Hitungan">
                                 <span class="material-symbols-outlined text-[16px]">refresh</span>
                                 Reset
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
-                            <!-- Cards -->
-                            <div class="glass-panel rounded-xl p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-4 relative z-10">
-                                    <span class="material-symbols-outlined text-primary text-3xl">directions_bus</span>
-                                    <span class="font-mono text-xs text-on-surface-variant bg-white/5 px-2 py-1 rounded">BUS</span>
+                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
+                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                                    <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">directions_bus</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">BUS</span>
                                 </div>
-                                <div class="font-bold text-4xl text-on-surface text-glow relative z-10" id="count-bus">0</div>
+                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-bus">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-4 relative z-10">
-                                    <span class="material-symbols-outlined text-primary text-3xl">directions_car</span>
-                                    <span class="font-mono text-xs text-on-surface-variant bg-white/5 px-2 py-1 rounded">MOBIL</span>
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
+                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                                    <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">directions_car</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">MOBIL</span>
                                 </div>
-                                <div class="font-bold text-4xl text-on-surface text-glow relative z-10" id="count-car">0</div>
+                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-car">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-4 relative z-10">
-                                    <span class="material-symbols-outlined text-primary text-3xl">two_wheeler</span>
-                                    <span class="font-mono text-xs text-on-surface-variant bg-white/5 px-2 py-1 rounded">MOTOR</span>
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
+                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                                    <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">two_wheeler</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">MOTOR</span>
                                 </div>
-                                <div class="font-bold text-4xl text-on-surface text-glow relative z-10" id="count-motorcycle">0</div>
+                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-motorcycle">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-4 relative z-10">
-                                    <span class="material-symbols-outlined text-primary text-3xl">local_shipping</span>
-                                    <span class="font-mono text-xs text-on-surface-variant bg-white/5 px-2 py-1 rounded">TRUK</span>
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
+                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                                    <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">local_shipping</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">TRUK</span>
                                 </div>
-                                <div class="font-bold text-4xl text-on-surface text-glow relative z-10" id="count-truck">0</div>
+                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-truck">0</div>
                             </div>
                         </div>
                     </div>
@@ -210,33 +257,33 @@
             <!-- VIEW 2: PANTAU CCTV SEMARANG   -->
             <!-- ============================== -->
             <div id="view-semarang" class="hidden">
-                <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="mb-4 sm:mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3">
                     <div>
-                        <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Pantau CCTV Semarang</h2>
-                        <p class="text-lg text-on-surface-variant">Pilih titik kamera publik Kota Semarang untuk dipantau atau dianalisis dengan YOLOv8</p>
+                        <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Pantau CCTV Semarang</h2>
+                        <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Pilih titik kamera publik Kota Semarang untuk dipantau atau dianalisis dengan YOLOv8</p>
                     </div>
-                    <div class="font-mono text-xs glass-panel px-4 py-2 rounded-lg text-primary self-start md:self-auto" id="cctv-counter-badge">
+                    <div class="font-mono text-[11px] sm:text-xs glass-panel px-3.5 py-2 rounded-lg text-primary self-start md:self-auto" id="cctv-counter-badge">
                         Menampilkan 76 dari 76 CCTV
                     </div>
                 </div>
 
                 <!-- Search & Filter Bar -->
-                <div class="glass-panel rounded-xl p-4 mb-6 flex flex-col lg:flex-row gap-4 items-center justify-between">
+                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 sm:mb-6 flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between">
                     <div class="relative flex-1 w-full">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-                        <input id="cctv-search-input" type="text" placeholder="Cari lokasi CCTV (contoh: Simpang Lima, Tugumuda, Kalibanteng, Pahlawan)..."
-                               class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-on-surface font-mono text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+                        <input id="cctv-search-input" type="search" placeholder="Cari lokasi CCTV (Simpang Lima, Tugumuda...)"
+                               class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-on-surface font-mono text-xs sm:text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
                     </div>
-                    <div class="flex flex-wrap gap-2 w-full lg:w-auto font-mono text-xs" id="cctv-filter-buttons">
-                        <button onclick="setCctvFilter('ALL', this)" class="filter-active px-3.5 py-2 rounded-lg border border-white/10 transition-all">Semua</button>
-                        <button onclick="setCctvFilter('DISHUB', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Dishub</button>
-                        <button onclick="setCctvFilter('DISKOMINFO', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Diskominfo</button>
-                        <button onclick="setCctvFilter('DPU', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">DPU</button>
+                    <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 w-full lg:w-auto font-mono text-xs pb-0.5 lg:pb-0" id="cctv-filter-buttons">
+                        <button onclick="setCctvFilter('ALL', this)" class="filter-active shrink-0 px-3.5 py-2 rounded-lg border border-white/10 transition-all">Semua</button>
+                        <button onclick="setCctvFilter('DISHUB', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Dishub</button>
+                        <button onclick="setCctvFilter('DISKOMINFO', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Diskominfo</button>
+                        <button onclick="setCctvFilter('DPU', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">DPU</button>
                     </div>
                 </div>
 
                 <!-- Grid Daftar CCTV -->
-                <div id="cctv-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div id="cctv-list-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
                     <!-- Diisi otomatis oleh JavaScript -->
                 </div>
             </div>
@@ -245,46 +292,46 @@
             <!-- VIEW 3: STATIC IMAGE ANALYSIS  -->
             <!-- ============================== -->
             <div id="view-image" class="hidden">
-                <div class="mb-6">
-                    <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Static Image Analysis</h2>
-                    <p class="text-lg text-on-surface-variant">Upload foto untuk mendeteksi kendaraan</p>
+                <div class="mb-4 sm:mb-6">
+                    <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Static Image Analysis</h2>
+                    <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Upload foto untuk mendeteksi kendaraan</p>
                 </div>
 
                 <!-- Image Upload Control -->
-                <div class="glass-panel rounded-xl p-6 mb-6 border-dashed border-2 border-outline hover:border-primary transition-colors text-center relative cursor-pointer" onclick="document.getElementById('image-upload-input').click()">
+                <div class="glass-panel rounded-xl p-5 sm:p-6 mb-5 sm:mb-6 border-dashed border-2 border-outline hover:border-primary transition-colors text-center relative cursor-pointer active:scale-[0.99]" onclick="document.getElementById('image-upload-input').click()">
                     <input type="file" id="image-upload-input" accept="image/*" class="hidden">
-                    <span class="material-symbols-outlined text-4xl text-primary mb-2">cloud_upload</span>
-                    <h3 class="font-bold text-xl text-on-surface">Klik untuk Upload Gambar</h3>
-                    <p class="text-sm text-on-surface-variant mt-1">Mendukung format JPG, PNG, WEBP</p>
+                    <span class="material-symbols-outlined text-3xl sm:text-4xl text-primary mb-1.5 sm:mb-2">cloud_upload</span>
+                    <h3 class="font-bold text-base sm:text-xl text-on-surface">Ketuk untuk Upload Gambar</h3>
+                    <p class="text-xs sm:text-sm text-on-surface-variant mt-1">Mendukung format JPG, PNG, WEBP</p>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                     <!-- Image Preview Section -->
-                    <div class="lg:col-span-8 flex flex-col gap-6">
-                        <div class="glass-panel rounded-xl overflow-hidden relative border-white/10 shadow-lg min-h-[400px] flex items-center justify-center bg-surface-container-lowest">
-                            <span id="img-placeholder" class="material-symbols-outlined text-outline text-6xl opacity-30">image</span>
+                    <div class="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
+                        <div class="glass-panel rounded-xl overflow-hidden relative border-white/10 shadow-lg min-h-[240px] sm:min-h-[360px] md:min-h-[400px] flex items-center justify-center bg-surface-container-lowest p-2">
+                            <span id="img-placeholder" class="material-symbols-outlined text-outline text-5xl sm:text-6xl opacity-30">image</span>
                             <!-- Container Image agar Canvas bisa menempel persis di atasnya -->
                             <div class="relative inline-block max-w-full max-h-full">
-                                <img id="preview-img" class="block max-w-full max-h-[70vh] object-contain hidden" />
+                                <img id="preview-img" class="block max-w-full max-h-[55vh] sm:max-h-[70vh] object-contain hidden" />
                                 <canvas id="overlay-img" class="absolute top-0 left-0 w-full h-full pointer-events-none hidden"></canvas>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Image Detection Results -->
-                    <div class="lg:col-span-4 flex flex-col gap-4">
-                        <h3 class="font-bold text-xl text-on-surface mb-2 border-b border-white/10 pb-2">Detection Results</h3>
-                        <div class="glass-panel rounded-xl p-6">
+                    <div class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+                        <h3 class="font-bold text-lg sm:text-xl text-on-surface border-b border-white/10 pb-2">Detection Results</h3>
+                        <div class="glass-panel rounded-xl p-4 sm:p-6">
                             <div class="flex justify-between items-center mb-4">
-                                <span class="font-bold text-lg text-on-surface">Total Kendaraan:</span>
-                                <span class="font-bold text-3xl text-primary text-glow" id="img-total">0</span>
+                                <span class="font-bold text-base sm:text-lg text-on-surface">Total Kendaraan:</span>
+                                <span class="font-bold text-2xl sm:text-3xl text-primary text-glow" id="img-total">0</span>
                             </div>
                             
-                            <ul class="space-y-3 font-mono text-sm" id="img-details-list">
+                            <ul class="space-y-2.5 sm:space-y-3 font-mono text-xs sm:text-sm" id="img-details-list">
                                 <li class="text-on-surface-variant text-center py-4">Belum ada gambar yang dianalisis.</li>
                             </ul>
                             
-                            <button id="btn-detect-img" class="w-full mt-6 bg-primary-container text-on-primary-container font-bold py-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 hidden">
+                            <button id="btn-detect-img" class="w-full mt-5 sm:mt-6 bg-primary-container text-on-primary-container font-bold text-sm py-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 hidden">
                                 <span class="material-symbols-outlined text-[20px]">search</span>
                                 Analyze Image Now
                             </button>
@@ -294,36 +341,61 @@
             </div>
 
         </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#11192c]/95 backdrop-blur-xl border-t border-white/10 pb-safe">
+            <div class="grid grid-cols-3 h-16 px-2">
+                <button id="bnav-live" onclick="switchView('live')" class="bnav-active flex flex-col items-center justify-center gap-1 transition-colors">
+                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center transition-all">
+                        <span class="material-symbols-outlined text-[20px]">videocam</span>
+                    </span>
+                    <span class="font-mono text-[10px] font-medium">Live AI</span>
+                </button>
+                <button id="bnav-semarang" onclick="switchView('semarang')" class="text-on-surface-variant flex flex-col items-center justify-center gap-1 transition-colors">
+                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center relative transition-all">
+                        <span class="material-symbols-outlined text-[20px]">location_on</span>
+                        <span class="absolute -top-1 -right-1 text-[8px] font-mono bg-primary text-on-primary-container font-bold px-1 rounded-full">76</span>
+                    </span>
+                    <span class="font-mono text-[10px] font-medium">CCTV SMG</span>
+                </button>
+                <button id="bnav-image" onclick="switchView('image')" class="text-on-surface-variant flex flex-col items-center justify-center gap-1 transition-colors">
+                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center transition-all">
+                        <span class="material-symbols-outlined text-[20px]">image</span>
+                    </span>
+                    <span class="font-mono text-[10px] font-medium">Image AI</span>
+                </button>
+            </div>
+        </nav>
     </div>
 
     <!-- Modal Quick Preview CCTV -->
-    <div id="preview-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="glass-panel rounded-2xl w-full max-w-3xl overflow-hidden border border-primary/30 shadow-2xl">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
-                <div>
-                    <h3 id="preview-modal-title" class="font-bold text-lg text-on-surface flex items-center gap-2">
-                        <span class="material-symbols-outlined text-primary">videocam</span>
+    <div id="preview-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+        <div class="glass-panel rounded-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden border border-primary/30 shadow-2xl">
+            <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-4 border-b border-white/10 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="preview-modal-title" class="font-bold text-sm sm:text-lg text-on-surface flex items-center gap-2 truncate">
+                        <span class="material-symbols-outlined text-primary shrink-0">videocam</span>
                         Preview CCTV
                     </h3>
-                    <p id="preview-modal-owner" class="text-xs font-mono text-on-surface-variant mt-0.5">-</p>
+                    <p id="preview-modal-owner" class="text-[11px] sm:text-xs font-mono text-on-surface-variant mt-0.5 truncate">-</p>
                 </div>
-                <button onclick="closePreviewModal()" class="text-on-surface-variant hover:text-error transition-colors p-1">
+                <button onclick="closePreviewModal()" class="text-on-surface-variant hover:text-error transition-colors p-1 shrink-0">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
-            <div class="relative aspect-video bg-surface-container-lowest">
+            <div class="relative aspect-video bg-surface-container-lowest shrink-0 max-h-[55dvh]">
                 <video id="preview-modal-video" class="w-full h-full object-contain" controls autoplay muted playsinline></video>
-                <div id="preview-modal-status" class="absolute inset-0 flex items-center justify-center bg-black/60 font-mono text-xs text-primary pointer-events-none">
+                <div id="preview-modal-status" class="absolute inset-0 flex items-center justify-center bg-black/60 font-mono text-xs text-primary text-center px-4 pointer-events-none">
                     Menghubungkan ke stream CCTV...
                 </div>
             </div>
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 border-t border-white/10">
-                <span id="preview-modal-coords" class="font-mono text-xs text-on-surface-variant">Koordinat: -</span>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-t border-white/10 overflow-y-auto">
+                <span id="preview-modal-coords" class="font-mono text-[11px] sm:text-xs text-on-surface-variant text-center sm:text-left">Koordinat: -</span>
                 <div class="flex gap-2 w-full sm:w-auto">
-                    <button onclick="closePreviewModal()" class="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-white/10 text-xs font-mono text-on-surface-variant hover:bg-white/5">
+                    <button onclick="closePreviewModal()" class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-lg border border-white/10 text-xs font-mono text-on-surface-variant hover:bg-white/5">
                         Tutup
                     </button>
-                    <button id="preview-modal-ai-btn" class="flex-1 sm:flex-none bg-primary-container text-on-primary-container font-bold font-mono text-xs px-5 py-2 rounded-lg hover:brightness-110 flex items-center justify-center gap-2">
+                    <button id="preview-modal-ai-btn" class="flex-1 sm:flex-none bg-primary-container text-on-primary-container font-bold font-mono text-xs px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg hover:brightness-110 flex items-center justify-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">neurology</span>
                         Buka di Deteksi AI
                     </button>
@@ -417,29 +489,45 @@
         ];
 
         // ==========================
-        // UI & NAVIGATION LOGIC
+        // UI, DRAWER & NAVIGATION LOGIC
         // ==========================
         const VIEWS = ['live', 'semarang', 'image'];
+
+        function openMobileDrawer() {
+            document.getElementById('mobile-drawer').classList.remove('-translate-x-full');
+            document.getElementById('mobile-drawer-backdrop').classList.remove('hidden');
+        }
+
+        function closeMobileDrawer() {
+            document.getElementById('mobile-drawer').classList.add('-translate-x-full');
+            document.getElementById('mobile-drawer-backdrop').classList.add('hidden');
+        }
 
         function switchView(viewName) {
             VIEWS.forEach(name => {
                 const viewEl = document.getElementById(`view-${name}`);
                 const navEl = document.getElementById(`nav-${name}`);
-                const mNavEl = document.getElementById(`mnav-${name}`);
+                const dNavEl = document.getElementById(`dnav-${name}`);
+                const bNavEl = document.getElementById(`bnav-${name}`);
                 const isActive = name === viewName;
 
                 if (viewEl) viewEl.classList.toggle('hidden', !isActive);
 
-                if (navEl) {
-                    navEl.classList.toggle('nav-active', isActive);
-                    navEl.classList.toggle('text-on-surface-variant', !isActive);
-                    navEl.classList.toggle('hover:bg-white/5', !isActive);
-                }
-                if (mNavEl) {
-                    mNavEl.classList.toggle('nav-active', isActive);
-                    mNavEl.classList.toggle('text-on-surface-variant', !isActive);
+                [navEl, dNavEl].forEach(el => {
+                    if (!el) return;
+                    el.classList.toggle('nav-active', isActive);
+                    el.classList.toggle('text-on-surface-variant', !isActive);
+                    el.classList.toggle('hover:bg-white/5', !isActive);
+                });
+
+                if (bNavEl) {
+                    bNavEl.classList.toggle('bnav-active', isActive);
+                    bNavEl.classList.toggle('text-on-surface-variant', !isActive);
                 }
             });
+
+            closeMobileDrawer();
+            document.getElementById('main-scroll').scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // ==========================
@@ -480,9 +568,9 @@
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full glass-panel rounded-xl p-10 text-center">
+                    <div class="col-span-full glass-panel rounded-xl p-8 sm:p-10 text-center">
                         <span class="material-symbols-outlined text-4xl text-outline mb-2">videocam_off</span>
-                        <p class="font-mono text-sm text-on-surface-variant">Tidak ada kamera CCTV yang cocok dengan pencarian "${query}".</p>
+                        <p class="font-mono text-xs sm:text-sm text-on-surface-variant">Tidak ada kamera CCTV yang cocok dengan pencarian "${query}".</p>
                     </div>`;
                 return;
             }
@@ -490,35 +578,35 @@
             grid.innerHTML = filtered.map((cam) => {
                 const idx = SEMARANG_CCTVS.indexOf(cam);
                 return `
-                    <div class="glass-panel rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-primary/40 transition-all group">
-                        <div>
-                            <div class="flex items-start justify-between gap-2 mb-2">
+                    <div class="glass-panel rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 hover:border-primary/40 transition-all group">
+                        <div class="min-w-0">
+                            <div class="flex items-start justify-between gap-2 mb-1.5">
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
-                                    <h3 class="font-bold text-base text-on-surface truncate group-hover:text-primary transition-colors" title="${cam.name}">${cam.name}</h3>
+                                    <h3 class="font-bold text-sm sm:text-base text-on-surface truncate group-hover:text-primary transition-colors" title="${cam.name}">${cam.name}</h3>
                                 </div>
-                                <span class="font-mono text-[10px] px-2 py-0.5 rounded border shrink-0 ${getAgencyBadgeClass(cam.agency)}">${cam.agency}</span>
+                                <span class="font-mono text-[9px] sm:text-[10px] px-2 py-0.5 rounded border shrink-0 ${getAgencyBadgeClass(cam.agency)}">${cam.agency}</span>
                             </div>
-                            <p class="text-xs text-on-surface-variant truncate mb-2">${cam.owner}</p>
-                            <div class="flex items-center gap-1.5 font-mono text-[11px] text-outline">
+                            <p class="text-[11px] sm:text-xs text-on-surface-variant truncate mb-2">${cam.owner}</p>
+                            <div class="flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] text-outline">
                                 <span class="material-symbols-outlined text-[14px] text-primary/70">location_on</span>
-                                <span>${cam.lat}, ${cam.lng}</span>
+                                <span class="truncate">${cam.lat}, ${cam.lng}</span>
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 pt-3 border-t border-white/5">
+                        <div class="flex items-center gap-1.5 sm:gap-2 pt-3 border-t border-white/5">
                             <button onclick="selectCctvForAI(${idx})"
-                                class="flex-1 bg-primary-container text-on-primary-container font-bold font-mono text-xs py-2 px-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                                class="flex-1 bg-primary-container text-on-primary-container font-bold font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 sm:px-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">play_arrow</span>
                                 Deteksi AI
                             </button>
                             <button onclick="openPreviewModal(${idx})"
-                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface border border-white/10 font-mono text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1" title="Preview Stream">
+                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface border border-white/10 font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 sm:px-3 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap" title="Preview Stream">
                                 <span class="material-symbols-outlined text-[16px]">visibility</span>
                                 Preview
                             </button>
                             <button onclick="copyCctvUrl(${idx}, this)"
-                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface-variant hover:text-primary border border-white/10 py-2 px-2.5 rounded-lg transition-all flex items-center justify-center" title="Salin URL .m3u8">
+                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface-variant hover:text-primary border border-white/10 py-2.5 sm:py-2 px-2.5 rounded-lg transition-all active:scale-95 flex items-center justify-center shrink-0" title="Salin URL .m3u8">
                                 <span class="material-symbols-outlined text-[16px]">content_copy</span>
                             </button>
                         </div>
@@ -563,7 +651,7 @@
             const previewVideo = document.getElementById('preview-modal-video');
             const statusEl = document.getElementById('preview-modal-status');
 
-            document.getElementById('preview-modal-title').innerHTML = `<span class="material-symbols-outlined text-primary">videocam</span> ${cam.name}`;
+            document.getElementById('preview-modal-title').innerHTML = `<span class="material-symbols-outlined text-primary shrink-0">videocam</span> <span class="truncate">${cam.name}</span>`;
             document.getElementById('preview-modal-owner').innerText = cam.owner;
             document.getElementById('preview-modal-coords').innerText = `Koordinat: ${cam.lat}, ${cam.lng}`;
             document.getElementById('preview-modal-ai-btn').onclick = () => selectCctvForAI(idx);
@@ -620,7 +708,10 @@
             if (e.target.id === 'preview-modal') closePreviewModal();
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closePreviewModal();
+            if (e.key === 'Escape') {
+                closePreviewModal();
+                closeMobileDrawer();
+            }
         });
 
         // ==========================
@@ -634,16 +725,15 @@
         async function initAI() {
             try {
                 model = await tf.loadGraphModel(MODEL_PATH);
-                // Warm up
                 const dummy = tf.zeros([1, 640, 640, 3]);
                 model.execute(dummy);
                 tf.dispose(dummy);
 
-                statusBadge.innerHTML = `<span class="w-3 h-3 rounded-full bg-secondary animate-pulse shadow-[0_0_8px_theme('colors.secondary')]"></span>
-                                         <span class="font-mono text-xs text-primary tracking-wider">YOLOv8 SYSTEM ACTIVE</span>`;
+                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-secondary animate-pulse shadow-[0_0_8px_theme('colors.secondary')] shrink-0"></span>
+                                         <span class="font-mono text-[10px] sm:text-xs text-primary tracking-wider whitespace-nowrap">YOLOv8 ACTIVE</span>`;
             } catch (e) {
-                statusBadge.innerHTML = `<span class="w-3 h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')]"></span>
-                                         <span class="font-mono text-xs text-error tracking-wider">MODEL ERROR</span>`;
+                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')] shrink-0"></span>
+                                         <span class="font-mono text-[10px] sm:text-xs text-error tracking-wider whitespace-nowrap">MODEL ERROR</span>`;
                 console.error("Gagal memuat model:", e);
             }
         }
@@ -737,10 +827,11 @@
             overlay.height = video.clientHeight;
             ctx.clearRect(0, 0, overlay.width, overlay.height);
 
+            const isSmall = overlay.width < 480;
             const lineY = overlay.height * 0.6; 
-            const detectorRange = 80; 
+            const detectorRange = isSmall ? 45 : 80; 
 
-            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = isSmall ? 2.5 : 4;
             ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(overlay.width, lineY); ctx.stroke();
 
             const scaleX = overlay.width / 640;
@@ -751,12 +842,11 @@
                 const [rx, ry, rw, rh] = [x * scaleX, y * scaleY, w * scaleX, h * scaleY];
                 const [cX, cY] = [rx + (rw / 2), ry + (rh / 2)];
 
-                ctx.strokeStyle = "#10b981"; ctx.lineWidth = 3; ctx.strokeRect(rx, ry, rw, rh);
-                ctx.fillStyle = "#10b981"; ctx.font = "bold 16px Montserrat";
-                ctx.fillText(`${p.class.toUpperCase()}`, rx, ry - 10);
-                ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(cX, cY, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#10b981"; ctx.lineWidth = isSmall ? 2 : 3; ctx.strokeRect(rx, ry, rw, rh);
+                ctx.fillStyle = "#10b981"; ctx.font = isSmall ? "bold 11px Montserrat" : "bold 16px Montserrat";
+                ctx.fillText(`${p.class.toUpperCase()}`, rx, Math.max(14, ry - 6));
+                ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(cX, cY, isSmall ? 4 : 6, 0, Math.PI * 2); ctx.fill();
 
-                // Logic Crossing (Anti Dobel)
                 if (cY > (lineY - detectorRange) && cY < (lineY + detectorRange)) {
                     let existingObj = trackedObjects.find(old => {
                         const distance = Math.hypot(old.x - cX, old.y - cY);
@@ -795,8 +885,8 @@
         const imgCtx = overlayImgCanvas.getContext('2d');
         const placeholder = document.getElementById('img-placeholder');
         const btnDetectImg = document.getElementById('btn-detect-img');
+        let lastImageDetection = null;
 
-        // Handle Image Upload
         imageInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
@@ -807,6 +897,7 @@
                     overlayImgCanvas.classList.remove('hidden');
                     placeholder.classList.add('hidden');
                     btnDetectImg.classList.remove('hidden');
+                    lastImageDetection = null;
                     
                     imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
                     document.getElementById('img-total').innerText = "0";
@@ -816,7 +907,6 @@
             }
         });
 
-        // Trigger Detection
         btnDetectImg.addEventListener('click', async () => {
             if (!model || !previewImg.src) return;
             
@@ -845,7 +935,8 @@
                     const result = model.execute(img);
                     return processOutput(result.arraySync()[0], 0.20);
                 });
-                
+
+                lastImageDetection = { predictions, scale, padX, padY };
                 renderImageResults(predictions, scale, padX, padY);
                 btnDetectImg.innerHTML = originalBtnHtml; 
             }, 50);
@@ -856,6 +947,7 @@
             overlayImgCanvas.height = previewImg.clientHeight;
             imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
 
+            const isSmall = overlayImgCanvas.width < 480;
             const displayScale = Math.min(overlayImgCanvas.width / previewImg.naturalWidth, overlayImgCanvas.height / previewImg.naturalHeight);
             const displayPadX = (overlayImgCanvas.width - (previewImg.naturalWidth * displayScale)) / 2;
             const displayPadY = (overlayImgCanvas.height - (previewImg.naturalHeight * displayScale)) / 2;
@@ -890,16 +982,19 @@
                 const rh = origH * displayScale;
 
                 imgCtx.strokeStyle = "#38bdf8"; 
-                imgCtx.lineWidth = 3; 
+                imgCtx.lineWidth = isSmall ? 2 : 3; 
                 imgCtx.strokeRect(rx, ry, rw, rh);
                 
-                imgCtx.fillStyle = "#38bdf8";
+                imgCtx.font = isSmall ? "bold 10px JetBrains Mono" : "bold 14px JetBrains Mono";
                 const labelText = `${p.class.toUpperCase()} ${Math.round(p.score * 100)}%`;
-                imgCtx.fillRect(rx, ry - 25, imgCtx.measureText(labelText).width + 20, 25);
+                const labelHeight = isSmall ? 18 : 24;
+                const labelY = Math.max(labelHeight, ry);
+
+                imgCtx.fillStyle = "#38bdf8";
+                imgCtx.fillRect(rx, labelY - labelHeight, imgCtx.measureText(labelText).width + (isSmall ? 10 : 16), labelHeight);
 
                 imgCtx.fillStyle = "#060e20"; 
-                imgCtx.font = "bold 14px JetBrains Mono";
-                imgCtx.fillText(labelText, rx + 5, ry - 7);
+                imgCtx.fillText(labelText, rx + (isSmall ? 4 : 6), labelY - (isSmall ? 5 : 7));
             });
 
             const total = filteredPreds.length;
@@ -917,6 +1012,14 @@
                 if(counts.truck > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Truk (Truck)</span><span class="text-primary">${counts.truck}</span></li>`;
             }
         }
+
+        // Gambar ulang bounding box gambar statis jika orientasi layar HP berubah
+        window.addEventListener('resize', () => {
+            if (lastImageDetection && !document.getElementById('view-image').classList.contains('hidden')) {
+                const { predictions, scale, padX, padY } = lastImageDetection;
+                renderImageResults(predictions, scale, padX, padY);
+            }
+        });
 
         // Initialize on page load
         renderCctvList();
