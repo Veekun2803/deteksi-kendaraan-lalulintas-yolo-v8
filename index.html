@@ -54,6 +54,7 @@
 
         /* Nav active state */
         .nav-active { background-color: rgba(56,189,248,0.1); color: #8ed5ff; box-shadow: 0 0 15px rgba(56,189,248,0.2); }
+        .filter-active { background-color: #38bdf8; color: #004965; font-weight: 700; }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden">
@@ -71,6 +72,12 @@
             <a id="nav-live" class="nav-active flex items-center gap-4 rounded-lg px-4 py-3 transition-colors cursor-pointer" onclick="switchView('live')">
                 <span class="material-symbols-outlined">videocam</span>
                 Live Stream
+            </a>
+            <!-- Tombol Navigasi Pantau CCTV Semarang -->
+            <a id="nav-semarang" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('semarang')">
+                <span class="material-symbols-outlined">location_on</span>
+                <span class="flex-1">Pantau CCTV Semarang</span>
+                <span class="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full">76</span>
             </a>
             <!-- Tombol Navigasi Upload Gambar -->
             <a id="nav-image" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('image')">
@@ -91,16 +98,22 @@
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col h-screen overflow-hidden relative">
         <!-- TopAppBar -->
-        <header class="flex justify-between items-center w-full px-6 h-16 bg-[#0b1326]/70 backdrop-blur-xl border-b border-white/10 shrink-0 z-50">
-            <div class="flex items-center gap-4">
-                <h2 class="text-xl font-bold text-primary tracking-tight md:hidden">Aegis AI</h2>
+        <header class="flex justify-between items-center w-full px-4 md:px-6 h-16 bg-[#0b1326]/70 backdrop-blur-xl border-b border-white/10 shrink-0 z-50">
+            <div class="flex items-center gap-2 md:gap-4">
+                <h2 class="text-lg font-bold text-primary tracking-tight md:hidden">Aegis AI</h2>
+                <!-- Mobile Quick Nav -->
+                <div class="flex md:hidden items-center gap-1 font-mono text-xs ml-2">
+                    <button id="mnav-live" onclick="switchView('live')" class="nav-active px-2.5 py-1.5 rounded-md">Live</button>
+                    <button id="mnav-semarang" onclick="switchView('semarang')" class="text-on-surface-variant px-2.5 py-1.5 rounded-md">Semarang</button>
+                    <button id="mnav-image" onclick="switchView('image')" class="text-on-surface-variant px-2.5 py-1.5 rounded-md">Image</button>
+                </div>
             </div>
             <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 glass-panel rounded-full px-4 py-1 border-primary/30 neon-glow" id="status-ai">
+                <div class="flex items-center gap-2 glass-panel rounded-full px-3 md:px-4 py-1 border-primary/30 neon-glow" id="status-ai">
                     <span class="w-3 h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')]"></span>
                     <span class="text-xs font-mono text-on-surface tracking-wider">INITIALIZING AI...</span>
                 </div>
-                <img class="w-8 h-8 rounded-full border border-white/10 object-cover ml-2" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqylBUa25Gq33Plua4oJQHgfbl6NkWO2gw6hurxTmoA3_vRk-q2SSO0Hrxj1lVMcQIEYDxYcDIYwBKfJuXBY1LEdY6U3IkZRcL5YZ0Xzm1FSLhdx_j1anC2u3Ut7mrIwHfPUogd1-uQ9BhCFLt41t7pUv87hjKBhkJT20h4otj5wsJB2C0Us4p0djhsPGio6AoDsdP3uBzLnRimT6zeQ4HcFXhcMhnSHiQjWhwVNaEtykx0PfSauRUHg" alt="Avatar"/>
+                <img class="w-8 h-8 rounded-full border border-white/10 object-cover ml-2 hidden sm:block" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqylBUa25Gq33Plua4oJQHgfbl6NkWO2gw6hurxTmoA3_vRk-q2SSO0Hrxj1lVMcQIEYDxYcDIYwBKfJuXBY1LEdY6U3IkZRcL5YZ0Xzm1FSLhdx_j1anC2u3Ut7mrIwHfPUogd1-uQ9BhCFLt41t7pUv87hjKBhkJT20h4otj5wsJB2C0Us4p0djhsPGio6AoDsdP3uBzLnRimT6zeQ4HcFXhcMhnSHiQjWhwVNaEtykx0PfSauRUHg" alt="Avatar"/>
             </div>
         </header>
         
@@ -110,9 +123,15 @@
             <!-- VIEW 1: LIVE STREAM MONITORING -->
             <!-- ============================== -->
             <div id="view-live" class="block">
-                <div class="mb-6">
-                    <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Traffic Vision Pro</h2>
-                    <p class="text-lg text-on-surface-variant">Real-time HD Monitoring</p>
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Traffic Vision Pro</h2>
+                        <p class="text-lg text-on-surface-variant">Real-time HD Monitoring</p>
+                    </div>
+                    <button onclick="switchView('semarang')" class="self-start sm:self-auto glass-panel hover:border-primary/60 text-primary font-mono text-xs px-4 py-2 rounded-lg flex items-center gap-2 transition-all">
+                        <span class="material-symbols-outlined text-[18px]">location_on</span>
+                        Pilih dari 76 CCTV Semarang
+                    </button>
                 </div>
                 
                 <!-- Stream Control -->
@@ -134,18 +153,24 @@
                             <div class="absolute inset-0 bg-surface-container-lowest flex items-center justify-center z-0">
                                 <span class="material-symbols-outlined text-outline text-4xl animate-pulse">videocam</span>
                             </div>
-                            <video class="absolute inset-0 w-full h-full object-cover z-10" id="video" muted="" autoplay playsinline></video>
+                            <video class="absolute inset-0 w-full h-full object-cover z-10" id="video" crossorigin="anonymous" muted autoplay playsinline></video>
                             <canvas class="absolute inset-0 w-full h-full z-20 pointer-events-none" id="overlay"></canvas>
-                            <div class="absolute top-3 left-3 z-30 bg-black/50 backdrop-blur-md rounded px-2 py-1 border border-white/10 flex items-center gap-2">
+                            <div class="absolute top-3 left-3 z-30 bg-black/60 backdrop-blur-md rounded px-2.5 py-1 border border-white/10 flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
-                                <span class="font-mono text-xs text-white">LIVE HD</span>
+                                <span class="font-mono text-xs text-white" id="active-camera-label">LIVE HD</span>
                             </div>
                         </div>
                     </div>
                     
                     <!-- Stats Section -->
                     <div class="lg:col-span-4 flex flex-col gap-4">
-                        <h3 class="font-bold text-xl text-on-surface mb-2 border-b border-white/10 pb-2">Traffic Statistics</h3>
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
+                            <h3 class="font-bold text-xl text-on-surface">Traffic Statistics</h3>
+                            <button onclick="resetLiveCounts()" class="text-xs font-mono text-on-surface-variant hover:text-primary flex items-center gap-1 transition-colors" title="Reset Hitungan">
+                                <span class="material-symbols-outlined text-[16px]">refresh</span>
+                                Reset
+                            </button>
+                        </div>
                         <div class="grid grid-cols-2 gap-4">
                             <!-- Cards -->
                             <div class="glass-panel rounded-xl p-4 border-white/5 relative overflow-hidden">
@@ -182,7 +207,42 @@
             </div>
 
             <!-- ============================== -->
-            <!-- VIEW 2: STATIC IMAGE ANALYSIS  -->
+            <!-- VIEW 2: PANTAU CCTV SEMARANG   -->
+            <!-- ============================== -->
+            <div id="view-semarang" class="hidden">
+                <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="font-bold text-4xl text-on-surface tracking-tight mb-1">Pantau CCTV Semarang</h2>
+                        <p class="text-lg text-on-surface-variant">Pilih titik kamera publik Kota Semarang untuk dipantau atau dianalisis dengan YOLOv8</p>
+                    </div>
+                    <div class="font-mono text-xs glass-panel px-4 py-2 rounded-lg text-primary self-start md:self-auto" id="cctv-counter-badge">
+                        Menampilkan 76 dari 76 CCTV
+                    </div>
+                </div>
+
+                <!-- Search & Filter Bar -->
+                <div class="glass-panel rounded-xl p-4 mb-6 flex flex-col lg:flex-row gap-4 items-center justify-between">
+                    <div class="relative flex-1 w-full">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                        <input id="cctv-search-input" type="text" placeholder="Cari lokasi CCTV (contoh: Simpang Lima, Tugumuda, Kalibanteng, Pahlawan)..."
+                               class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-on-surface font-mono text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full lg:w-auto font-mono text-xs" id="cctv-filter-buttons">
+                        <button onclick="setCctvFilter('ALL', this)" class="filter-active px-3.5 py-2 rounded-lg border border-white/10 transition-all">Semua</button>
+                        <button onclick="setCctvFilter('DISHUB', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Dishub</button>
+                        <button onclick="setCctvFilter('DISKOMINFO', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Diskominfo</button>
+                        <button onclick="setCctvFilter('DPU', this)" class="bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">DPU</button>
+                    </div>
+                </div>
+
+                <!-- Grid Daftar CCTV -->
+                <div id="cctv-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <!-- Diisi otomatis oleh JavaScript -->
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- VIEW 3: STATIC IMAGE ANALYSIS  -->
             <!-- ============================== -->
             <div id="view-image" class="hidden">
                 <div class="mb-6">
@@ -236,37 +296,332 @@
         </main>
     </div>
 
-    <!-- AI Core Scripts -->
+    <!-- Modal Quick Preview CCTV -->
+    <div id="preview-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl w-full max-w-3xl overflow-hidden border border-primary/30 shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div>
+                    <h3 id="preview-modal-title" class="font-bold text-lg text-on-surface flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">videocam</span>
+                        Preview CCTV
+                    </h3>
+                    <p id="preview-modal-owner" class="text-xs font-mono text-on-surface-variant mt-0.5">-</p>
+                </div>
+                <button onclick="closePreviewModal()" class="text-on-surface-variant hover:text-error transition-colors p-1">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="relative aspect-video bg-surface-container-lowest">
+                <video id="preview-modal-video" class="w-full h-full object-contain" controls autoplay muted playsinline></video>
+                <div id="preview-modal-status" class="absolute inset-0 flex items-center justify-center bg-black/60 font-mono text-xs text-primary pointer-events-none">
+                    Menghubungkan ke stream CCTV...
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 border-t border-white/10">
+                <span id="preview-modal-coords" class="font-mono text-xs text-on-surface-variant">Koordinat: -</span>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button onclick="closePreviewModal()" class="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-white/10 text-xs font-mono text-on-surface-variant hover:bg-white/5">
+                        Tutup
+                    </button>
+                    <button id="preview-modal-ai-btn" class="flex-1 sm:flex-none bg-primary-container text-on-primary-container font-bold font-mono text-xs px-5 py-2 rounded-lg hover:brightness-110 flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[16px]">neurology</span>
+                        Buka di Deteksi AI
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Core & CCTV Scripts -->
     <script>
+        // ==========================
+        // DATA CCTV SEMARANG (76 STREAM)
+        // ==========================
+        const SEMARANG_CCTVS = [
+            { name: "KYAI SALEH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986660", lng: "110.413935", url: "https://livepantau.semarangkota.go.id/e56031eb-9a3c-4e21-80dc-611acf97828e/index.m3u8" },
+            { name: "THAMRIN PANDANARAN 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987448", lng: "110.417212", url: "https://livepantau.semarangkota.go.id/b764939d-d4d5-4f2a-9dd4-10977ab894ac/index.m3u8" },
+            { name: "Ki MANGUN SARKORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.992885", lng: "110.428826", url: "https://livepantau.semarangkota.go.id/d5b18bf3-5790-4000-aafb-13f81c696275/index.m3u8" },
+            { name: "BANGKONG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994345", lng: "110.431973", url: "https://livepantau.semarangkota.go.id/8cd08262-38e8-4838-897a-674bff3b49c8/index.m3u8" },
+            { name: "MILO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.995031", lng: "110.433841", url: "https://livepantau.semarangkota.go.id/ebd1c768-2bc3-4fe4-ab53-f7ca581be26f/index.m3u8" },
+            { name: "KALIBANTENG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984574", lng: "110.383514", url: "https://livepantau.semarangkota.go.id/84c11d7d-2ff6-41cb-b0ae-6becdb560d76/index.m3u8" },
+            { name: "KALIBANTENG 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984574", lng: "110.383514", url: "https://livepantau.semarangkota.go.id/d6bc1bc1-82a5-4e2f-9931-6f57825f00ab/index.m3u8" },
+            { name: "SIMP EXIT TOL KRAPYAK 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987905", lng: "110.368342", url: "https://livepantau.semarangkota.go.id/78d51366-b070-476f-93c5-9857d9d64ed8/index.m3u8" },
+            { name: "SIMPANG KARIADI PTZ", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994456", lng: "110.406797", url: "https://livepantau.semarangkota.go.id/f2d13091-a98d-4a18-b71c-5fd0eaeb3bb2/index.m3u8" },
+            { name: "KARIADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994456", lng: "110.406797", url: "https://livepantau.semarangkota.go.id/17d3f3c1-aed4-4232-a4e4-8266cdf23dc5/index.m3u8" },
+            { name: "POLDA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.997346", lng: "110.419463", url: "https://livepantau.semarangkota.go.id/d355ee82-33d3-469e-908f-63cf2af33459/index.m3u8" },
+            { name: "SUPRIYADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.005675", lng: "110.454374", url: "https://livepantau.semarangkota.go.id/88f169d7-2e24-425c-89c4-c5e152a5b7ce/index.m3u8" },
+            { name: "PETERONGAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.004603", lng: "110.432180", url: "https://livepantau.semarangkota.go.id/974722c1-3f94-4553-96b1-3f2354532d30/index.m3u8" },
+            { name: "FATMAWATI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.011119", lng: "110.472783", url: "https://livepantau.semarangkota.go.id/f9523689-b298-41e7-bec5-4c2762bf15a7/index.m3u8" },
+            { name: "JRAKAH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986627", lng: "110.360600", url: "https://livepantau.semarangkota.go.id/aee224e9-ff3f-4e57-8fe8-ec0487ba30e7/index.m3u8" },
+            { name: "GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986005", lng: "110.422359", url: "https://livepantau.semarangkota.go.id/fbffa9c9-acc1-4c2e-87fa-74fc18aaef85/index.m3u8" },
+            { name: "PASAR KAMBING 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.008614", lng: "110.432676", url: "https://livepantau.semarangkota.go.id/94e727b4-74ee-47f4-9239-51f53541efd5/index.m3u8" },
+            { name: "SP. AKPOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.015755", lng: "110.418392", url: "https://livepantau.semarangkota.go.id/f7b49dcd-b771-40ed-85c5-d5c76060fc08/index.m3u8" },
+            { name: "HANOMAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986629", lng: "110.375085", url: "https://livepantau.semarangkota.go.id/0f6c286d-0fbf-41e6-9366-6cabac852a42/index.m3u8" },
+            { name: "Tugumuda 3", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.983553", lng: "110.410072", url: "https://livepantau.semarangkota.go.id/70a8f153-d107-4780-9448-f837735f7d5b/index.m3u8" },
+            { name: "BALAIKOTA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.981803", lng: "110.412037", url: "https://livepantau.semarangkota.go.id/b5161247-a6b6-4c55-b5da-72b0d53ac393/index.m3u8" },
+            { name: "SIMPANG LIMA 1 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.989453", lng: "110.422483", url: "https://livepantau.semarangkota.go.id/91ea3171-b08b-46f0-b50f-f7f2006f1ad4/index.m3u8" },
+            { name: "SIMPANG LIMA 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.989702", lng: "110.423939", url: "https://livepantau.semarangkota.go.id/12789d4f-c993-4b78-8bb1-4e40a0e4a3c1/index.m3u8" },
+            { name: "KALIWIRU", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.023496", lng: "110.420393", url: "https://livepantau.semarangkota.go.id/5f2562e1-de76-481e-8877-f3c0eaaa1a6b/index.m3u8" },
+            { name: "PUCANG GADING", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.018039", lng: "110.489668", url: "https://livepantau.semarangkota.go.id/cae75ce7-bbef-40ca-b0a0-f8e5c80d99b4/index.m3u8" },
+            { name: "Bea Cukai", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.962163", lng: "110.394355", url: "https://livepantau.semarangkota.go.id/a97372d7-39b5-441a-8aeb-2554e2f46cc9/index.m3u8" },
+            { name: "Tugumuda 2 Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984086", lng: "110.409575", url: "https://livepantau.semarangkota.go.id/e289a4c8-5a46-4c7d-9618-b9af1acba513/index.m3u8" },
+            { name: "Tugumuda 3-2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984086", lng: "110.409575", url: "https://livepantau.semarangkota.go.id/234971ef-a929-4587-a39c-c15cb002e886/index.m3u8" },
+            { name: "INDRAPRASTA-IMAM BONJOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.978571", lng: "110.411636", url: "https://livepantau.semarangkota.go.id/f28be961-ca2c-4f07-aecc-dda8b5c2cda1/index.m3u8" },
+            { name: "BERGOTA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.993293", lng: "110.413741", url: "https://livepantau.semarangkota.go.id/ccda23ec-cda2-4c9f-aa0a-96eb934de1af/index.m3u8" },
+            { name: "SIMPANG THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985533", lng: "110.417617", url: "https://livepantau.semarangkota.go.id/1905a250-dd58-4aaa-98e4-44760504c55d/index.m3u8" },
+            { name: "BATAN-THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985533", lng: "110.417617", url: "https://livepantau.semarangkota.go.id/61aaf83a-f444-4094-9de1-b7e58c0e712c/index.m3u8" },
+            { name: "Exit Tol Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.061032", lng: "110.413642", url: "https://livepantau.semarangkota.go.id/72ec9e52-d1e3-4372-8b9a-915e397b9b3b/index.m3u8" },
+            { name: "Simp Sukun", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.062606", lng: "110.412970", url: "https://livepantau.semarangkota.go.id/823b9c82-a538-4c24-b5f0-37bfb3d513ed/index.m3u8" },
+            { name: "BUNDARAN DIPONEGORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.007794", lng: "110.416043", url: "https://livepantau.semarangkota.go.id/81f4de86-c2f0-4ce9-9065-186c9b468f86/index.m3u8" },
+            { name: "TUGUMUDA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984357", lng: "110.409150", url: "https://livepantau.semarangkota.go.id/713dbae4-652c-4bf2-b5fc-9383fbfc8d61/index.m3u8" },
+            { name: "KALIGARANG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.995767", lng: "110.402313", url: "https://livepantau.semarangkota.go.id/78fd4c68-2f12-4baf-bdd1-c09ee78240e8/index.m3u8" },
+            { name: "TLOGOSARI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.991076", lng: "110.457992", url: "https://livepantau.semarangkota.go.id/27e06af3-4e72-4c5b-94a2-2524ecd3c653/index.m3u8" },
+            { name: "TITIK NOL", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.968889", lng: "110.424695", url: "https://livepantau.semarangkota.go.id/b91429fa-2f03-4d71-81cb-fa4cdcc18c3b/index.m3u8" },
+            { name: "Jembatan Mberok", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.968560", lng: "110.425042", url: "https://livepantau.semarangkota.go.id/aa0cfde6-1789-4446-9f9d-5f24b3cdcbd6/index.m3u8" },
+            { name: "Fly Over Jatingaleh Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.031380", lng: "110.418119", url: "https://livepantau.semarangkota.go.id/0bd87283-1111-4f8a-b384-c029cde027d6/index.m3u8" },
+            { name: "DPU-Kel.Wonosari", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.974747", lng: "110.315601", url: "https://livepantau.semarangkota.go.id/1711fd37-c987-41c4-9df2-d457c9baf933/index.m3u8" },
+            { name: "DPU-Terowongan Soetta USM", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.979362", lng: "110.451175", url: "https://livepantau.semarangkota.go.id/664955ba-3413-4e25-8767-37d86e131eed/index.m3u8" },
+            { name: "DPU_Pahlawan", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.992240", lng: "110.421860", url: "https://livepantau.semarangkota.go.id/84ae2024-2f6a-4a5e-ac96-011c02f5a8f6/index.m3u8" },
+            { name: "Fly Over Jatingaleh", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.030799", lng: "110.418181", url: "https://livepantau.semarangkota.go.id/2ce4226b-a538-42b0-8d1d-a7d243a876c8/index.m3u8" },
+            { name: "Bukit Sari", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.043875", lng: "110.421578", url: "https://livepantau.semarangkota.go.id/b701bbe5-f0c6-4aa2-be91-e9034144b941/index.m3u8" },
+            { name: "Patung Diponegoro 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.048618", lng: "110.419655", url: "https://livepantau.semarangkota.go.id/78e94e1f-7672-4428-a8fd-e2772e8470f7/index.m3u8" },
+            { name: "Pasar Banyumanik", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.073300", lng: "110.411152", url: "https://livepantau.semarangkota.go.id/1d3169bb-7430-4cc7-9a19-ca1f171e5a2e/index.m3u8" },
+            { name: "COUNTING BANYUMANIK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.074310", lng: "110.411183", url: "https://livepantau.semarangkota.go.id/9cd24b30-1cdb-4578-9e5e-430805246835/index.m3u8" },
+            { name: "Counting Krapyak", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987779", lng: "110.368201", url: "https://livepantau.semarangkota.go.id/0cb2c211-3639-41b9-80e5-6eb2315af128/index.m3u8" },
+            { name: "Bawah Tol X3W_IN", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.956617", lng: "110.451341", url: "https://livepantau.semarangkota.go.id/24a08fe2-8867-4cde-b105-d5f23942b53d/index.m3u8" },
+            { name: "Bundaran Madukoro", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.980880", lng: "110.399052", url: "https://livepantau.semarangkota.go.id/7aa6c09d-fb2f-4432-a907-26ffa5d77de4/index.m3u8" },
+            { name: "Tugumuda 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984831", lng: "110.410140", url: "https://livepantau.semarangkota.go.id/0557d3aa-f522-4ad0-a0c2-012ab68b37f7/index.m3u8" },
+            { name: "Camera 01", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.072943", lng: "110.411183", url: "https://livepantau.semarangkota.go.id/f47376f9-8fd4-4ac6-92f3-24bc5edfa057/index.m3u8" },
+            { name: "PAHLAWAN PTZ 1", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/50796dd8-cafa-4ee4-9fca-1758a9084cf6/index.m3u8" },
+            { name: "PAHLAWAN PTZ 2", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/2555a05d-49cd-4fed-832c-1a312b8ee380/index.m3u8" },
+            { name: "PAHLAWAN 180", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/1b35ab4b-9813-4e75-bcaa-1ee784da76dc/index.m3u8" },
+            { name: "ARAH TUGU TUNAS", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.992805", lng: "110.420726", url: "https://livepantau.semarangkota.go.id/3e595e8a-0451-4836-838f-6a7a1cf8ed87/index.m3u8" },
+            { name: "PEMUDA - GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.973747", lng: "110.419979", url: "https://livepantau.semarangkota.go.id/d348b013-34ce-4e7d-8b92-269b5d8f8d70/index.m3u8" },
+            { name: "MT Haryono", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985657", lng: "110.431589", url: "https://livepantau.semarangkota.go.id/f949a738-867c-452b-b823-dc9d25b8da56/index.m3u8" },
+            { name: "SRIWIJAYA 02", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-7.001459", lng: "110.424414", url: "https://livepantau.semarangkota.go.id/ea96cd81-018e-40a0-ac2a-9867c51e70db/index.m3u8" },
+            { name: "SRIWIJAYA 01", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-7.001459", lng: "110.424414", url: "https://livepantau.semarangkota.go.id/fd47f2a2-05ae-4a32-bc85-9b694c08f030/index.m3u8" },
+            { name: "SIMPANG TENTREM MALL", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.986070", lng: "110.422393", url: "https://livepantau.semarangkota.go.id/354d525c-a889-4c19-b903-b68815f5fe43/index.m3u8" },
+            { name: "ARAH PANDANARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.991546", lng: "110.420019", url: "https://livepantau.semarangkota.go.id/107393a3-f088-4781-bbf1-3ec667369396/index.m3u8" },
+            { name: "SIMPANG WAGISAN TAMAN KASMARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.991402", lng: "110.406325", url: "https://livepantau.semarangkota.go.id/f01f7fd1-2f09-477f-b80f-a799d3729535/index.m3u8" },
+            { name: "METRO JOHAR", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.971095", lng: "110.422773", url: "https://livepantau.semarangkota.go.id/89810d94-3507-49e5-b941-056825f2936d/index.m3u8" },
+            { name: "Counting Exit Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.060908", lng: "110.413845", url: "https://livepantau.semarangkota.go.id/ff9520de-5ece-4822-b1ab-9a5bcca8e948/index.m3u8" },
+            { name: "Counting KIW", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.980713", lng: "110.334444", url: "https://livepantau.semarangkota.go.id/d4331eb0-1882-4510-9059-223af2133205/index.m3u8" },
+            { name: "Sam Poo Kong ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994835", lng: "110.399249", url: "https://livepantau.semarangkota.go.id/482d6c7e-f71f-450f-87bd-6e8ca13571f9/index.m3u8" },
+            { name: "Simpang Paragon", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.977595", lng: "110.416486", url: "https://livepantau.semarangkota.go.id/eb734347-515d-49d7-889a-af7192672cb6/index.m3u8" },
+            { name: "Gajah ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.999811", lng: "110.444991", url: "https://livepantau.semarangkota.go.id/b68f8da3-c8a9-4f39-a3a3-293571d409ba/index.m3u8" },
+            { name: "RUAS KERAPYAK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987600", lng: "110.368767", url: "https://livepantau.semarangkota.go.id/721ecde4-006d-44a5-85db-0f831a82d106/index.m3u8" },
+            { name: "Karangayu ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.982547", lng: "110.391723", url: "https://livepantau.semarangkota.go.id/c7f6bec5-6424-42c2-a8da-73977033e253/index.m3u8" },
+            { name: "Karangayu ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.982547", lng: "110.391723", url: "https://livepantau.semarangkota.go.id/77379954-493b-40d9-87cf-39a7f8bfb49d/index.m3u8" },
+            { name: "Sam Poo Kong ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994831", lng: "110.399409", url: "https://livepantau.semarangkota.go.id/23af8322-deb5-4bd9-918a-0b16694e26a6/index.m3u8" },
+            { name: "JPO JALAN AHMAD YANI", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.990927", lng: "110.424452", url: "https://livepantau.semarangkota.go.id/65ff833c-1a6a-499d-ab84-b03de5d19ab8/index.m3u8" }
+        ];
+
         // ==========================
         // UI & NAVIGATION LOGIC
         // ==========================
-        function switchView(viewName) {
-            const liveView = document.getElementById('view-live');
-            const imgView = document.getElementById('view-image');
-            const navLive = document.getElementById('nav-live');
-            const navImage = document.getElementById('nav-image');
+        const VIEWS = ['live', 'semarang', 'image'];
 
-            if(viewName === 'live') {
-                liveView.classList.remove('hidden');
-                imgView.classList.add('hidden');
-                
-                navLive.classList.add('nav-active');
-                navLive.classList.remove('text-on-surface-variant', 'hover:bg-white/5');
-                
-                navImage.classList.remove('nav-active');
-                navImage.classList.add('text-on-surface-variant', 'hover:bg-white/5');
-            } else {
-                liveView.classList.add('hidden');
-                imgView.classList.remove('hidden');
-                
-                navImage.classList.add('nav-active');
-                navImage.classList.remove('text-on-surface-variant', 'hover:bg-white/5');
-                
-                navLive.classList.remove('nav-active');
-                navLive.classList.add('text-on-surface-variant', 'hover:bg-white/5');
-            }
+        function switchView(viewName) {
+            VIEWS.forEach(name => {
+                const viewEl = document.getElementById(`view-${name}`);
+                const navEl = document.getElementById(`nav-${name}`);
+                const mNavEl = document.getElementById(`mnav-${name}`);
+                const isActive = name === viewName;
+
+                if (viewEl) viewEl.classList.toggle('hidden', !isActive);
+
+                if (navEl) {
+                    navEl.classList.toggle('nav-active', isActive);
+                    navEl.classList.toggle('text-on-surface-variant', !isActive);
+                    navEl.classList.toggle('hover:bg-white/5', !isActive);
+                }
+                if (mNavEl) {
+                    mNavEl.classList.toggle('nav-active', isActive);
+                    mNavEl.classList.toggle('text-on-surface-variant', !isActive);
+                }
+            });
         }
+
+        // ==========================
+        // PANTAU CCTV SEMARANG LOGIC
+        // ==========================
+        let currentCctvFilter = 'ALL';
+        let previewHls = null;
+
+        function getAgencyBadgeClass(agency) {
+            if (agency === 'DISKOMINFO') return 'bg-secondary/15 text-secondary border-secondary/30';
+            if (agency === 'DPU') return 'bg-amber-400/15 text-amber-300 border-amber-400/30';
+            return 'bg-primary/15 text-primary border-primary/30';
+        }
+
+        function setCctvFilter(agency, btnEl) {
+            currentCctvFilter = agency;
+            document.querySelectorAll('#cctv-filter-buttons button').forEach(btn => {
+                btn.classList.remove('filter-active');
+                btn.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
+            });
+            btnEl.classList.add('filter-active');
+            btnEl.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
+            renderCctvList();
+        }
+
+        function renderCctvList() {
+            const query = (document.getElementById('cctv-search-input').value || '').toLowerCase().trim();
+            const grid = document.getElementById('cctv-list-grid');
+            const counter = document.getElementById('cctv-counter-badge');
+
+            const filtered = SEMARANG_CCTVS.filter(cam => {
+                const matchAgency = currentCctvFilter === 'ALL' || cam.agency === currentCctvFilter;
+                const matchQuery = !query || cam.name.toLowerCase().includes(query) || cam.owner.toLowerCase().includes(query);
+                return matchAgency && matchQuery;
+            });
+
+            counter.innerText = `Menampilkan ${filtered.length} dari ${SEMARANG_CCTVS.length} CCTV`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full glass-panel rounded-xl p-10 text-center">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2">videocam_off</span>
+                        <p class="font-mono text-sm text-on-surface-variant">Tidak ada kamera CCTV yang cocok dengan pencarian "${query}".</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((cam) => {
+                const idx = SEMARANG_CCTVS.indexOf(cam);
+                return `
+                    <div class="glass-panel rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-primary/40 transition-all group">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+                                    <h3 class="font-bold text-base text-on-surface truncate group-hover:text-primary transition-colors" title="${cam.name}">${cam.name}</h3>
+                                </div>
+                                <span class="font-mono text-[10px] px-2 py-0.5 rounded border shrink-0 ${getAgencyBadgeClass(cam.agency)}">${cam.agency}</span>
+                            </div>
+                            <p class="text-xs text-on-surface-variant truncate mb-2">${cam.owner}</p>
+                            <div class="flex items-center gap-1.5 font-mono text-[11px] text-outline">
+                                <span class="material-symbols-outlined text-[14px] text-primary/70">location_on</span>
+                                <span>${cam.lat}, ${cam.lng}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-3 border-t border-white/5">
+                            <button onclick="selectCctvForAI(${idx})"
+                                class="flex-1 bg-primary-container text-on-primary-container font-bold font-mono text-xs py-2 px-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px]">play_arrow</span>
+                                Deteksi AI
+                            </button>
+                            <button onclick="openPreviewModal(${idx})"
+                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface border border-white/10 font-mono text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1" title="Preview Stream">
+                                <span class="material-symbols-outlined text-[16px]">visibility</span>
+                                Preview
+                            </button>
+                            <button onclick="copyCctvUrl(${idx}, this)"
+                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface-variant hover:text-primary border border-white/10 py-2 px-2.5 rounded-lg transition-all flex items-center justify-center" title="Salin URL .m3u8">
+                                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectCctvForAI(idx) {
+            const cam = SEMARANG_CCTVS[idx];
+            if (!cam) return;
+
+            closePreviewModal();
+            document.getElementById('stream-url-input').value = cam.url;
+            document.getElementById('active-camera-label').innerText = `LIVE HD • ${cam.name}`;
+            resetLiveCounts();
+            switchView('live');
+            loadStream(cam.url);
+        }
+
+        function copyCctvUrl(idx, btnEl) {
+            const cam = SEMARANG_CCTVS[idx];
+            if (!cam) return;
+
+            navigator.clipboard.writeText(cam.url).then(() => {
+                const icon = btnEl.querySelector('.material-symbols-outlined');
+                const original = icon.innerText;
+                icon.innerText = 'check';
+                btnEl.classList.add('text-secondary', 'border-secondary/50');
+                setTimeout(() => {
+                    icon.innerText = original;
+                    btnEl.classList.remove('text-secondary', 'border-secondary/50');
+                }, 1200);
+            });
+        }
+
+        function openPreviewModal(idx) {
+            const cam = SEMARANG_CCTVS[idx];
+            if (!cam) return;
+
+            const modal = document.getElementById('preview-modal');
+            const previewVideo = document.getElementById('preview-modal-video');
+            const statusEl = document.getElementById('preview-modal-status');
+
+            document.getElementById('preview-modal-title').innerHTML = `<span class="material-symbols-outlined text-primary">videocam</span> ${cam.name}`;
+            document.getElementById('preview-modal-owner').innerText = cam.owner;
+            document.getElementById('preview-modal-coords').innerText = `Koordinat: ${cam.lat}, ${cam.lng}`;
+            document.getElementById('preview-modal-ai-btn').onclick = () => selectCctvForAI(idx);
+
+            statusEl.classList.remove('hidden');
+            statusEl.innerText = 'Menghubungkan ke stream CCTV...';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (previewHls) {
+                previewHls.destroy();
+                previewHls = null;
+            }
+
+            if (Hls.isSupported()) {
+                previewHls = new Hls({ lowLatencyMode: true });
+                previewHls.loadSource(cam.url);
+                previewHls.attachMedia(previewVideo);
+                previewHls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    previewVideo.play().catch(() => {});
+                });
+                previewHls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) {
+                        statusEl.classList.remove('hidden');
+                        statusEl.innerText = 'Gagal memuat stream (kamera mungkin sedang offline).';
+                    }
+                });
+            } else if (previewVideo.canPlayType('application/vnd.apple.mpegurl')) {
+                previewVideo.src = cam.url;
+                previewVideo.play().catch(() => {});
+            }
+
+            previewVideo.oncanplay = () => statusEl.classList.add('hidden');
+        }
+
+        function closePreviewModal() {
+            const modal = document.getElementById('preview-modal');
+            const previewVideo = document.getElementById('preview-modal-video');
+
+            if (previewHls) {
+                previewHls.destroy();
+                previewHls = null;
+            }
+            previewVideo.pause();
+            previewVideo.removeAttribute('src');
+            previewVideo.load();
+
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('cctv-search-input').addEventListener('input', renderCctvList);
+        document.getElementById('preview-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'preview-modal') closePreviewModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closePreviewModal();
+        });
 
         // ==========================
         // AI CORE LOGIC (YOLOv8)
@@ -319,38 +674,61 @@
         let totalCounts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
         let trackedObjects = [];
         let hlsInstance = null;
+        let isDetectionLoopActive = false;
+
+        function resetLiveCounts() {
+            totalCounts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
+            trackedObjects = [];
+            updateLiveUI();
+        }
+
+        function startDetectionLoop() {
+            if (!isDetectionLoopActive) {
+                isDetectionLoopActive = true;
+                detectFrame();
+            }
+        }
 
         function loadStream(url) {
             if (!url) { alert("Silakan masukkan URL terlebih dahulu!"); return; }
             if (hlsInstance) hlsInstance.destroy();
 
             if (Hls.isSupported()) {
-                hlsInstance = new Hls();
+                hlsInstance = new Hls({ lowLatencyMode: true });
                 hlsInstance.loadSource(url);
                 hlsInstance.attachMedia(video);
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-                    video.play();
-                    detectFrame(); 
+                    video.play().catch(() => {});
+                    startDetectionLoop();
                 });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
-                video.addEventListener('loadedmetadata', () => { video.play(); detectFrame(); });
+                video.addEventListener('loadedmetadata', () => {
+                    video.play().catch(() => {});
+                    startDetectionLoop();
+                }, { once: true });
             }
         }
 
-        loadBtn.addEventListener('click', () => loadStream(urlInput.value.trim()));
+        loadBtn.addEventListener('click', () => {
+            document.getElementById('active-camera-label').innerText = 'LIVE HD • CUSTOM STREAM';
+            loadStream(urlInput.value.trim());
+        });
 
         async function detectFrame() {
             if (model && video.readyState >= 2 && !video.paused && !document.getElementById('view-live').classList.contains('hidden')) {
-                const [mWidth, mHeight] = [640, 640];
-                const predictions = await tf.tidy(() => {
-                    const img = tf.browser.fromPixels(video).resizeNearestNeighbor([mWidth, mHeight]).toFloat().div(255.0).expandDims(0);
-                    const result = model.execute(img);
-                    return processOutput(result.arraySync()[0], 0.30);
-                });
-                renderAndCount(predictions);
+                try {
+                    const [mWidth, mHeight] = [640, 640];
+                    const predictions = await tf.tidy(() => {
+                        const img = tf.browser.fromPixels(video).resizeNearestNeighbor([mWidth, mHeight]).toFloat().div(255.0).expandDims(0);
+                        const result = model.execute(img);
+                        return processOutput(result.arraySync()[0], 0.30);
+                    });
+                    renderAndCount(predictions);
+                } catch (err) {
+                    console.warn("Frame deteksi dilewati:", err.message);
+                }
             }
-            // Terus looping deteksi selama live view aktif
             requestAnimationFrame(detectFrame);
         }
 
@@ -378,34 +756,25 @@
                 ctx.fillText(`${p.class.toUpperCase()}`, rx, ry - 10);
                 ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(cX, cY, 6, 0, Math.PI * 2); ctx.fill();
 
-                // Logic Crossing (KODE BARU - Anti Dobel)
+                // Logic Crossing (Anti Dobel)
                 if (cY > (lineY - detectorRange) && cY < (lineY + detectorRange)) {
-                    
-                    // 1. Cek apakah kendaraan ini sudah ada di dalam ingatan (berdasarkan jarak X dan Y)
                     let existingObj = trackedObjects.find(old => {
-                        // Menggunakan Math.hypot untuk menghitung jarak akurat secara diagonal
                         const distance = Math.hypot(old.x - cX, old.y - cY);
                         return distance < (rw * 0.8) && old.label === p.class;
                     });
 
                     if (existingObj) {
-                        // 2. Jika mobil masih di garis, PERBARUI posisi dan waktunya! 
-                        // Ini mencegah sistem lupa dan menghitung dobel meski mobil berhenti (macet) di pas garis.
                         existingObj.x = cX;
                         existingObj.y = cY;
                         existingObj.time = Date.now();
                     } else {
-                        // 3. Jika benar-benar objek baru, tambahkan ke hitungan
                         totalCounts[p.class]++;
                         updateLiveUI();
-                        // Simpan titik koordinat lengkap (x dan y)
                         trackedObjects.push({ x: cX, y: cY, label: p.class, time: Date.now() });
                     }
                 }
             });
             
-            // 4. Hapus kendaraan dari ingatan hanya jika sudah benar-benar keluar dari garis 
-            // atau tidak terdeteksi lagi selama 500ms
             trackedObjects = trackedObjects.filter(obj => Date.now() - obj.time < 500);
         }
 
@@ -439,7 +808,6 @@
                     placeholder.classList.add('hidden');
                     btnDetectImg.classList.remove('hidden');
                     
-                    // Bersihkan canvas & hasil lama saat gambar baru diload
                     imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
                     document.getElementById('img-total').innerText = "0";
                     document.getElementById('img-details-list').innerHTML = `<li class="text-on-surface-variant text-center py-4">Siap untuk dianalisis.</li>`;
@@ -457,8 +825,6 @@
             
             setTimeout(async () => {
                 const netInputSize = 640;
-                
-                // 1. TEKNIK LETTERBOXING: Menjaga rasio gambar asli
                 const imgW = previewImg.naturalWidth;
                 const imgH = previewImg.naturalHeight;
                 const scale = Math.min(netInputSize / imgW, netInputSize / imgH);
@@ -466,25 +832,20 @@
                 const padX = (netInputSize - (imgW * scale)) / 2;
                 const padY = (netInputSize - (imgH * scale)) / 2;
 
-                // Buat kanvas sementara berwarna hitam
                 const tempCanvas = document.createElement('canvas');
                 tempCanvas.width = netInputSize;
                 tempCanvas.height = netInputSize;
                 const tCtx = tempCanvas.getContext('2d');
                 tCtx.fillStyle = 'black';
                 tCtx.fillRect(0, 0, netInputSize, netInputSize);
-                
-                // Gambar foto di tengah kanvas hitam tanpa mengubah rasionya
                 tCtx.drawImage(previewImg, padX, padY, imgW * scale, imgH * scale);
 
                 const predictions = await tf.tidy(() => {
                     const img = tf.browser.fromPixels(tempCanvas).toFloat().div(255.0).expandDims(0);
                     const result = model.execute(img);
-                    // Gunakan threshold rendah (0.20) agar kendaraan yang tertutup sebagian tetap masuk
                     return processOutput(result.arraySync()[0], 0.20);
                 });
                 
-                // Kirim data padding ke fungsi render agar kotak bounding pas dengan gambar asli
                 renderImageResults(predictions, scale, padX, padY);
                 btnDetectImg.innerHTML = originalBtnHtml; 
             }, 50);
@@ -495,7 +856,6 @@
             overlayImgCanvas.height = previewImg.clientHeight;
             imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
 
-            // Hitung rasio tampilan CSS 'object-fit: contain' di layar pengguna
             const displayScale = Math.min(overlayImgCanvas.width / previewImg.naturalWidth, overlayImgCanvas.height / previewImg.naturalHeight);
             const displayPadX = (overlayImgCanvas.width - (previewImg.naturalWidth * displayScale)) / 2;
             const displayPadY = (overlayImgCanvas.height - (previewImg.naturalHeight * displayScale)) / 2;
@@ -503,7 +863,6 @@
             let counts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
             let filteredPreds = [];
 
-            // LOGIKA PENYARINGAN (Mencegah Deteksi Ganda)
             preds.forEach(p => {
                 const [x, y, w, h] = p.bbox;
                 const [cX, cY] = [x + (w / 2), y + (h / 2)];
@@ -512,19 +871,14 @@
                     const [ex, ey, ew, eh] = existing.bbox;
                     const [ecX, ecY] = [ex + (ew / 2), ey + (eh / 2)];
                     const distance = Math.sqrt(Math.pow(cX - ecX, 2) + Math.pow(cY - ecY, 2));
-                    // Jarak toleransi diperkecil agar motor yang berdempetan tetap terdeteksi
                     return (existing.class === p.class) && (distance < (w * 0.15));
                 });
 
                 if (!isDuplicate) filteredPreds.push(p);
             });
 
-            // MENGGAMBAR KOTAK
             filteredPreds.forEach(p => {
                 counts[p.class]++;
-                
-                // Mengembalikan kordinat dari ukuran 640x640 ke resolusi asli gambar, 
-                // lalu mengonversinya ke ukuran tampilan layar
                 const origX = (p.bbox[0] - padX) / netScale;
                 const origY = (p.bbox[1] - padY) / netScale;
                 const origW = p.bbox[2] / netScale;
@@ -535,23 +889,19 @@
                 const rw = origW * displayScale;
                 const rh = origH * displayScale;
 
-                // Bounding Box
                 imgCtx.strokeStyle = "#38bdf8"; 
                 imgCtx.lineWidth = 3; 
                 imgCtx.strokeRect(rx, ry, rw, rh);
                 
-                // Label Background
                 imgCtx.fillStyle = "#38bdf8";
                 const labelText = `${p.class.toUpperCase()} ${Math.round(p.score * 100)}%`;
                 imgCtx.fillRect(rx, ry - 25, imgCtx.measureText(labelText).width + 20, 25);
 
-                // Label Text
                 imgCtx.fillStyle = "#060e20"; 
                 imgCtx.font = "bold 14px JetBrains Mono";
                 imgCtx.fillText(labelText, rx + 5, ry - 7);
             });
 
-            // Update List UI
             const total = filteredPreds.length;
             document.getElementById('img-total').innerText = total;
             
@@ -568,7 +918,8 @@
             }
         }
 
-        // Initialize AI on page load
+        // Initialize on page load
+        renderCctvList();
         initAI();
     </script>
 </body>
