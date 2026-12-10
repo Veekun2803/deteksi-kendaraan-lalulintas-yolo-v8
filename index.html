@@ -1,16 +1,21 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html class="dark" lang="id">
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
     <title>Aegis Traffic AI - Traffic Vision Pro</title>
-    
+
     <!-- UI Dependencies -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
-    
-    <!-- AI Dependencies -->
+
+    <!-- Map & Chart Dependencies -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <!-- AI & Streaming Dependencies -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
 
@@ -19,7 +24,7 @@
             darkMode: "class",
             theme: {
                 extend: {
-                    "colors": {
+                    colors: {
                         "primary-container": "#38bdf8",
                         "on-primary-container": "#004965",
                         "background": "#0b1326",
@@ -39,54 +44,60 @@
     <style>
         body { background-color: theme('colors.background'); color: theme('colors.on-background'); font-family: 'Montserrat', sans-serif; }
         .glass-panel {
-            background-color: rgba(30, 41, 59, 0.7);
+            background-color: rgba(30, 41, 59, 0.72);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
         .neon-glow { box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
         .text-glow { text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
-        
-        /* Custom scrollbar */
+
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.6); }
 
-        /* Hide scrollbar for horizontal mobile filter */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Nav active state */
         .nav-active { background-color: rgba(56,189,248,0.12); color: #8ed5ff; box-shadow: 0 0 15px rgba(56,189,248,0.2); }
         .bnav-active { color: #8ed5ff; }
         .bnav-active .bnav-pill { background-color: rgba(56,189,248,0.16); box-shadow: 0 0 12px rgba(56,189,248,0.25); }
         .filter-active { background-color: #38bdf8; color: #004965; font-weight: 700; }
 
-        /* Safe area bottom padding for notched phones */
+        input[type="range"].aegis-range { accent-color: #38bdf8; }
         .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+        /* Leaflet Dark Popup */
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: #171f33 !important;
+            color: #dae2fd !important;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55) !important;
+        }
+        .leaflet-container { background: #060e20 !important; font-family: 'Montserrat', sans-serif !important; }
     </style>
 </head>
 <body class="flex h-[100dvh] w-full overflow-hidden">
 
     <!-- Mobile Drawer Backdrop -->
-    <div id="mobile-drawer-backdrop" onclick="closeMobileDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden md:hidden transition-opacity"></div>
+    <div id="mobile-drawer-backdrop" onclick="closeMobileDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden md:hidden"></div>
 
     <!-- Mobile Slide-Out Drawer -->
-    <aside id="mobile-drawer" class="fixed top-0 left-0 z-[70] h-[100dvh] w-[270px] bg-[#171f33] border-r border-white/10 flex flex-col py-5 transition-transform duration-300 -translate-x-full md:hidden">
+    <aside id="mobile-drawer" class="fixed top-0 left-0 z-[70] h-[100dvh] w-[275px] bg-[#171f33] border-r border-white/10 flex flex-col py-5 transition-transform duration-300 -translate-x-full md:hidden">
         <div class="px-4 mb-6 flex items-center justify-between">
             <div>
                 <h1 class="font-bold text-2xl text-primary tracking-tight">System Core</h1>
                 <p class="text-[11px] text-on-surface-variant mt-1 flex items-center gap-2 font-mono">
                     <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-                    AI Node: Active
+                    Aegis Vision v2.0
                 </p>
             </div>
             <button onclick="closeMobileDrawer()" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-white/10 hover:text-white">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
-        <div class="flex flex-col gap-2 px-3 font-mono text-sm overflow-y-auto">
+        <div class="flex flex-col gap-1.5 px-3 font-mono text-sm overflow-y-auto">
             <a id="dnav-live" class="nav-active flex items-center gap-3.5 rounded-lg px-3.5 py-3 transition-colors cursor-pointer" onclick="switchView('live')">
                 <span class="material-symbols-outlined">videocam</span>
                 Live Stream
@@ -100,12 +111,11 @@
                 <span class="material-symbols-outlined">image</span>
                 Image Analysis
             </a>
-            <div class="border-t border-white/10 my-2"></div>
-            <a class="flex items-center gap-3.5 text-on-surface-variant px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+            <a id="dnav-telemetry" class="text-on-surface-variant flex items-center gap-3.5 px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('telemetry')">
                 <span class="material-symbols-outlined">analytics</span>
                 Telemetry
             </a>
-            <a class="flex items-center gap-3.5 text-on-surface-variant px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+            <a id="dnav-settings" class="text-on-surface-variant flex items-center gap-3.5 px-3.5 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('settings')">
                 <span class="material-symbols-outlined">settings</span>
                 Settings
             </a>
@@ -118,7 +128,7 @@
             <h1 class="font-bold text-3xl text-primary tracking-tight">System Core</h1>
             <p class="text-xs text-on-surface-variant mt-2 flex items-center gap-2 font-mono">
                 <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-                AI Node: Active
+                Aegis Vision v2.0
             </p>
         </div>
         <div class="flex flex-col gap-2 px-2 font-mono text-sm">
@@ -135,17 +145,17 @@
                 <span class="material-symbols-outlined">image</span>
                 Image Analysis
             </a>
-            <a class="flex items-center gap-4 text-on-surface-variant px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+            <a id="nav-telemetry" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('telemetry')">
                 <span class="material-symbols-outlined">analytics</span>
                 Telemetry
             </a>
-            <a class="flex items-center gap-4 text-on-surface-variant px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg">
+            <a id="nav-settings" class="text-on-surface-variant flex items-center gap-4 px-4 py-3 hover:bg-white/5 hover:text-on-surface transition-colors cursor-pointer rounded-lg" onclick="switchView('settings')">
                 <span class="material-symbols-outlined">settings</span>
                 Settings
             </a>
         </div>
     </nav>
-    
+
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col h-[100dvh] min-w-0 overflow-hidden relative">
         <!-- TopAppBar -->
@@ -156,17 +166,21 @@
                 </button>
                 <h2 class="text-base sm:text-xl font-bold text-primary tracking-tight truncate md:hidden">Aegis AI</h2>
             </div>
-            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden sm:flex items-center gap-1.5 glass-panel rounded-full px-3 py-1 border-white/10 font-mono text-[11px] text-on-surface-variant" id="stream-status-pill">
+                    <span class="w-2 h-2 rounded-full bg-outline"></span>
+                    <span>STREAM IDLE</span>
+                </div>
                 <div class="flex items-center gap-2 glass-panel rounded-full px-2.5 sm:px-4 py-1 border-primary/30 neon-glow" id="status-ai">
-                    <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')] shrink-0"></span>
+                    <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shrink-0"></span>
                     <span class="text-[10px] sm:text-xs font-mono text-on-surface tracking-wider whitespace-nowrap">INIT AI...</span>
                 </div>
                 <img class="w-8 h-8 rounded-full border border-white/10 object-cover hidden sm:block" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqylBUa25Gq33Plua4oJQHgfbl6NkWO2gw6hurxTmoA3_vRk-q2SSO0Hrxj1lVMcQIEYDxYcDIYwBKfJuXBY1LEdY6U3IkZRcL5YZ0Xzm1FSLhdx_j1anC2u3Ut7mrIwHfPUogd1-uQ9BhCFLt41t7pUv87hjKBhkJT20h4otj5wsJB2C0Us4p0djhsPGio6AoDsdP3uBzLnRimT6zeQ4HcFXhcMhnSHiQjWhwVNaEtykx0PfSauRUHg" alt="Avatar"/>
             </div>
         </header>
-        
+
         <main id="main-scroll" class="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 pb-24 md:pb-8 custom-scrollbar relative">
-            
+
             <!-- ============================== -->
             <!-- VIEW 1: LIVE STREAM MONITORING -->
             <!-- ============================== -->
@@ -174,80 +188,230 @@
                 <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Traffic Vision Pro</h2>
-                        <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Real-time HD Monitoring</p>
+                        <p class="text-xs sm:text-base text-on-surface-variant">Real-time HD • GPU NMS • 2-Way Line &amp; Density Analytics</p>
                     </div>
-                    <button onclick="switchView('semarang')" class="w-full sm:w-auto glass-panel hover:border-primary/60 text-primary font-mono text-xs px-4 py-2.5 sm:py-2 rounded-lg flex items-center justify-center gap-2 transition-all active:scale-95">
-                        <span class="material-symbols-outlined text-[18px]">location_on</span>
-                        Pilih dari 76 CCTV Semarang
-                    </button>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="switchView('semarang')" class="flex-1 sm:flex-none glass-panel hover:border-primary/60 text-primary font-mono text-xs px-3.5 py-2.5 sm:py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <span class="material-symbols-outlined text-[18px]">location_on</span>
+                            76 CCTV Semarang
+                        </button>
+                        <button onclick="recordTelemetrySnapshot('Manual')" class="glass-panel hover:border-secondary/60 text-secondary font-mono text-xs px-3.5 py-2.5 sm:py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all active:scale-95" title="Simpan Snapshot ke Telemetry">
+                            <span class="material-symbols-outlined text-[18px]">save</span>
+                            <span class="hidden sm:inline">Snapshot</span>
+                        </button>
+                    </div>
                 </div>
-                
+
                 <!-- Stream Control -->
-                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 sm:mb-6 flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center">
+                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center">
                     <div class="relative flex-1 w-full">
                         <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">link</span>
                         <input class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 sm:py-2 pl-10 pr-3 text-on-surface font-mono text-xs sm:text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none" id="stream-url-input" placeholder="Masukkan link stream HLS (.m3u8)..." type="url"/>
                     </div>
-                    <button class="w-full sm:w-auto bg-primary-container text-on-primary-container font-bold font-mono text-xs sm:text-sm py-2.5 sm:py-2 px-5 sm:px-6 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0" id="load-btn">
-                        <span class="material-symbols-outlined text-[18px]">play_arrow</span>
-                        Load Stream
-                    </button>
+                    <div class="flex gap-2">
+                        <button class="flex-1 sm:flex-none bg-primary-container text-on-primary-container font-bold font-mono text-xs sm:text-sm py-2.5 sm:py-2 px-5 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0" id="load-btn">
+                            <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                            Load Stream
+                        </button>
+                        <button id="pause-ai-btn" onclick="toggleAiPause()" class="bg-surface-container-lowest hover:bg-white/10 border border-white/10 text-on-surface font-mono text-xs py-2.5 sm:py-2 px-3.5 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0" title="Jeda/Lanjut Deteksi AI">
+                            <span class="material-symbols-outlined text-[18px]" id="pause-ai-icon">pause</span>
+                            <span class="hidden sm:inline" id="pause-ai-text">Pause AI</span>
+                        </button>
+                    </div>
                 </div>
-                
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                     <!-- Video Section -->
-                    <div class="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
-                        <div class="glass-panel rounded-xl overflow-hidden relative aspect-video border-white/10 shadow-lg">
-                            <div class="absolute inset-0 bg-surface-container-lowest flex items-center justify-center z-0">
+                    <div class="lg:col-span-8 flex flex-col gap-3.5 sm:gap-4">
+                        <div class="glass-panel rounded-xl overflow-hidden relative aspect-video border-white/10 shadow-lg bg-black select-none">
+                            <div class="absolute inset-0 bg-surface-container-lowest flex flex-col items-center justify-center gap-2 z-0 text-center px-4">
                                 <span class="material-symbols-outlined text-outline text-4xl animate-pulse">videocam</span>
+                                <span id="video-placeholder-msg" class="font-mono text-xs text-outline">Pilih CCTV Semarang atau tempel URL .m3u8</span>
                             </div>
-                            <video class="absolute inset-0 w-full h-full object-cover z-10" id="video" crossorigin="anonymous" muted autoplay playsinline></video>
-                            <canvas class="absolute inset-0 w-full h-full z-20 pointer-events-none" id="overlay"></canvas>
-                            <div class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-30 bg-black/60 backdrop-blur-md rounded px-2 sm:px-2.5 py-1 border border-white/10 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100%-20px)]">
-                                <span class="w-2 h-2 rounded-full bg-error animate-pulse shrink-0"></span>
+                            <video class="absolute inset-0 w-full h-full object-contain bg-black z-10" id="video" crossorigin="anonymous" muted autoplay playsinline></video>
+                            <canvas class="absolute inset-0 w-full h-full z-20 pointer-events-none touch-none" id="overlay"></canvas>
+
+                            <!-- Top Left Camera Badge -->
+                            <div class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-30 bg-black/70 backdrop-blur-md rounded px-2 sm:px-2.5 py-1 border border-white/10 flex items-center gap-1.5 sm:gap-2 max-w-[62%] pointer-events-none">
+                                <span class="w-2 h-2 rounded-full bg-error animate-pulse shrink-0" id="live-dot"></span>
                                 <span class="font-mono text-[10px] sm:text-xs text-white truncate" id="active-camera-label">LIVE HD</span>
+                            </div>
+
+                            <!-- Top Right FPS & Density -->
+                            <div class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-30 flex items-center gap-1.5 pointer-events-none">
+                                <span class="bg-black/70 backdrop-blur-md rounded px-2 py-1 border border-white/10 font-mono text-[10px] sm:text-xs text-secondary" id="fps-badge">0 FPS</span>
+                            </div>
+
+                            <!-- Edit Line Helper Banner -->
+                            <div id="edit-line-hint" class="hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 bg-primary-container/95 text-on-primary-container font-mono text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                                Geser titik P1 / P2 pada video untuk miringkan garis
+                            </div>
+                        </div>
+
+                        <!-- Interactive Calibration Toolbar -->
+                        <div class="glass-panel rounded-xl p-3 sm:p-4 flex flex-col gap-3.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button id="btn-edit-line" onclick="toggleEditLineMode()" class="bg-surface-container-lowest hover:bg-white/10 border border-white/10 text-on-surface font-mono text-[11px] sm:text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
+                                        <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
+                                        Atur Garis (2 Titik)
+                                    </button>
+                                    <button onclick="resetCountingLine()" class="bg-surface-container-lowest hover:bg-white/10 border border-white/10 text-on-surface-variant hover:text-primary font-mono text-[11px] sm:text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all" title="Reset Garis Horizontal">
+                                        <span class="material-symbols-outlined text-[15px]">horizontal_rule</span>
+                                        Reset Garis
+                                    </button>
+                                    <button id="btn-toggle-roi" onclick="toggleRoiZone()" class="bg-surface-container-lowest hover:bg-white/10 border border-white/10 text-on-surface-variant font-mono text-[11px] sm:text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
+                                        <span class="material-symbols-outlined text-[16px]">crop_free</span>
+                                        ROI: OFF
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-1.5 font-mono text-[11px]">
+                                    <span class="text-on-surface-variant">Eco FPS:</span>
+                                    <select id="quick-fps-select" onchange="updateFpsLimit(this.value)" class="bg-surface-container-lowest border border-white/10 rounded-md text-xs text-primary py-1 pl-2 pr-6 focus:border-primary outline-none">
+                                        <option value="0">Max</option>
+                                        <option value="15">15</option>
+                                        <option value="10" selected>10</option>
+                                        <option value="5">5</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Quick Sliders -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex justify-between items-center font-mono text-[11px]">
+                                        <span class="text-on-surface-variant">Posisi Vertikal Garis</span>
+                                        <span id="line-y-value" class="text-primary font-bold">60%</span>
+                                    </div>
+                                    <input id="line-y-slider" type="range" min="15" max="85" value="60" class="aegis-range w-full h-1.5 bg-surface-container-lowest rounded-lg cursor-pointer"/>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex justify-between items-center font-mono text-[11px]">
+                                        <span class="text-on-surface-variant">Kemiringan Garis (Tilt)</span>
+                                        <span id="line-tilt-value" class="text-primary font-bold">0°</span>
+                                    </div>
+                                    <input id="line-tilt-slider" type="range" min="-35" max="35" value="0" class="aegis-range w-full h-1.5 bg-surface-container-lowest rounded-lg cursor-pointer"/>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <div class="flex justify-between items-center font-mono text-[11px]">
+                                        <span class="text-on-surface-variant">Ambang Confidence</span>
+                                        <span id="conf-value" class="text-primary font-bold">35%</span>
+                                    </div>
+                                    <input id="conf-slider" type="range" min="15" max="80" value="35" oninput="updateGlobalConfidence(this.value)" class="aegis-range w-full h-1.5 bg-surface-container-lowest rounded-lg cursor-pointer"/>
+                                </div>
+                            </div>
+
+                            <!-- ROI Sliders (hidden unless ROI enabled) -->
+                            <div id="roi-controls" class="hidden pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-[10px]">
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="text-amber-300">ROI Atas</span><span id="roi-top-val">15%</span></div>
+                                    <input type="range" min="0" max="45" value="15" oninput="updateRoi('top', this.value)" class="aegis-range w-full h-1.5"/>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="text-amber-300">ROI Bawah</span><span id="roi-bottom-val">95%</span></div>
+                                    <input type="range" min="55" max="100" value="95" oninput="updateRoi('bottom', this.value)" class="aegis-range w-full h-1.5"/>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="text-amber-300">ROI Kiri</span><span id="roi-left-val">5%</span></div>
+                                    <input type="range" min="0" max="45" value="5" oninput="updateRoi('left', this.value)" class="aegis-range w-full h-1.5"/>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="text-amber-300">ROI Kanan</span><span id="roi-right-val">95%</span></div>
+                                    <input type="range" min="55" max="100" value="95" oninput="updateRoi('right', this.value)" class="aegis-range w-full h-1.5"/>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Stats Section -->
                     <div class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+                        <!-- Real-Time Density Card -->
+                        <div class="glass-panel rounded-xl p-3.5 sm:p-4 border-white/10 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant uppercase tracking-wider">Status Kepadatan</p>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span id="density-badge" class="font-bold font-mono text-sm sm:text-base px-2.5 py-0.5 rounded-md bg-white/10 text-on-surface-variant">STANDBY</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-mono text-[10px] sm:text-[11px] text-on-surface-variant">Di Layar</p>
+                                <p class="font-bold font-mono text-2xl sm:text-3xl text-primary text-glow" id="in-frame-count">0</p>
+                            </div>
+                        </div>
+
+                        <!-- 2-Way Directional Counter -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="glass-panel rounded-xl p-3 border-secondary/20 flex items-center justify-between">
+                                <div>
+                                    <p class="font-mono text-[10px] text-secondary flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">south</span>
+                                        ARAH A (MASUK)
+                                    </p>
+                                    <p class="font-bold font-mono text-xl sm:text-2xl text-on-surface mt-0.5" id="count-dir-in">0</p>
+                                </div>
+                            </div>
+                            <div class="glass-panel rounded-xl p-3 border-amber-400/20 flex items-center justify-between">
+                                <div>
+                                    <p class="font-mono text-[10px] text-amber-300 flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">north</span>
+                                        ARAH B (KELUAR)
+                                    </p>
+                                    <p class="font-bold font-mono text-xl sm:text-2xl text-on-surface mt-0.5" id="count-dir-out">0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Class Statistics Header -->
                         <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                            <h3 class="font-bold text-lg sm:text-xl text-on-surface">Traffic Statistics</h3>
-                            <button onclick="resetLiveCounts()" class="text-xs font-mono text-on-surface-variant hover:text-primary flex items-center gap-1 py-1 px-2 rounded hover:bg-white/5 transition-colors" title="Reset Hitungan">
+                            <h3 class="font-bold text-base sm:text-lg text-on-surface">Traffic Statistics</h3>
+                            <button onclick="resetLiveCounts()" class="text-xs font-mono text-on-surface-variant hover:text-primary flex items-center gap-1 py-1 px-2 rounded hover:bg-white/5 transition-colors">
                                 <span class="material-symbols-outlined text-[16px]">refresh</span>
                                 Reset
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+
+                        <!-- 4 Class Cards -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5">
+                                <div class="flex justify-between items-start mb-2">
                                     <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">directions_bus</span>
-                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">BUS</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 rounded">BUS</span>
                                 </div>
-                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-bus">0</div>
+                                <div class="font-bold text-2xl sm:text-3xl text-on-surface text-glow" id="count-bus">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5">
+                                <div class="flex justify-between items-start mb-2">
                                     <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">directions_car</span>
-                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">MOBIL</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 rounded">MOBIL</span>
                                 </div>
-                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-car">0</div>
+                                <div class="font-bold text-2xl sm:text-3xl text-on-surface text-glow" id="count-car">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5">
+                                <div class="flex justify-between items-start mb-2">
                                     <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">two_wheeler</span>
-                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">MOTOR</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 rounded">MOTOR</span>
                                 </div>
-                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-motorcycle">0</div>
+                                <div class="font-bold text-2xl sm:text-3xl text-on-surface text-glow" id="count-motorcycle">0</div>
                             </div>
-                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5 relative overflow-hidden">
-                                <div class="flex justify-between items-start mb-2.5 sm:mb-4 relative z-10">
+                            <div class="glass-panel rounded-xl p-3 sm:p-4 border-white/5">
+                                <div class="flex justify-between items-start mb-2">
                                     <span class="material-symbols-outlined text-primary text-2xl sm:text-3xl">local_shipping</span>
-                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 sm:py-1 rounded">TRUK</span>
+                                    <span class="font-mono text-[10px] sm:text-xs text-on-surface-variant bg-white/5 px-2 py-0.5 rounded">TRUK</span>
                                 </div>
-                                <div class="font-bold text-2xl sm:text-4xl text-on-surface text-glow relative z-10" id="count-truck">0</div>
+                                <div class="font-bold text-2xl sm:text-3xl text-on-surface text-glow" id="count-truck">0</div>
                             </div>
+                        </div>
+
+                        <!-- Total Melintas -->
+                        <div class="glass-panel rounded-xl p-3.5 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-mono text-on-surface-variant block">TOTAL MELINTAS</span>
+                                <div class="flex items-center gap-3 mt-1 font-mono text-[10px] text-on-surface-variant">
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-[#38bdf8]"></span>Dilacak</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-[#10b981]"></span>Terhitung</span>
+                                </div>
+                            </div>
+                            <span class="font-bold text-2xl sm:text-3xl text-secondary font-mono" id="count-total">0</span>
                         </div>
                     </div>
                 </div>
@@ -260,31 +424,50 @@
                 <div class="mb-4 sm:mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Pantau CCTV Semarang</h2>
-                        <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Pilih titik kamera publik Kota Semarang untuk dipantau atau dianalisis dengan YOLOv8</p>
+                        <p class="text-xs sm:text-base text-on-surface-variant">76 titik kamera publik Kota Semarang • Grid &amp; Peta Interaktif</p>
                     </div>
-                    <div class="font-mono text-[11px] sm:text-xs glass-panel px-3.5 py-2 rounded-lg text-primary self-start md:self-auto" id="cctv-counter-badge">
-                        Menampilkan 76 dari 76 CCTV
+                    <div class="flex items-center gap-2 self-start md:self-auto">
+                        <div class="font-mono text-[11px] sm:text-xs glass-panel px-3 py-2 rounded-lg text-primary" id="cctv-counter-badge">
+                            76 / 76 CCTV
+                        </div>
+                        <div class="glass-panel rounded-lg p-1 flex font-mono text-xs">
+                            <button id="btn-mode-grid" onclick="setSemarangDisplayMode('grid')" class="filter-active px-2.5 py-1 rounded-md flex items-center gap-1 transition-all">
+                                <span class="material-symbols-outlined text-[16px]">grid_view</span>
+                                Grid
+                            </button>
+                            <button id="btn-mode-map" onclick="setSemarangDisplayMode('map')" class="text-on-surface-variant px-2.5 py-1 rounded-md flex items-center gap-1 transition-all">
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                Peta
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Search & Filter Bar -->
-                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 sm:mb-6 flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between">
+                <div class="glass-panel rounded-xl p-3 sm:p-4 mb-5 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
                     <div class="relative flex-1 w-full">
                         <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-                        <input id="cctv-search-input" type="search" placeholder="Cari lokasi CCTV (Simpang Lima, Tugumuda...)"
+                        <input id="cctv-search-input" type="search" placeholder="Cari lokasi CCTV (Simpang Lima, Counting, Tugumuda...)"
                                class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2.5 pl-10 pr-4 text-on-surface font-mono text-xs sm:text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none"/>
                     </div>
                     <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 w-full lg:w-auto font-mono text-xs pb-0.5 lg:pb-0" id="cctv-filter-buttons">
-                        <button onclick="setCctvFilter('ALL', this)" class="filter-active shrink-0 px-3.5 py-2 rounded-lg border border-white/10 transition-all">Semua</button>
-                        <button onclick="setCctvFilter('DISHUB', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Dishub</button>
-                        <button onclick="setCctvFilter('DISKOMINFO', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">Diskominfo</button>
-                        <button onclick="setCctvFilter('DPU', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3.5 py-2 rounded-lg border border-white/10 transition-all">DPU</button>
+                        <button onclick="setCctvFilter('ALL', this)" class="filter-active shrink-0 px-3 py-2 rounded-lg border border-white/10 transition-all">Semua</button>
+                        <button onclick="setCctvFilter('FAV', this)" class="shrink-0 bg-surface-container-lowest text-amber-300 hover:text-amber-200 px-3 py-2 rounded-lg border border-white/10 flex items-center gap-1 transition-all">
+                            <span class="material-symbols-outlined text-[15px]">star</span>
+                            Favorit (<span id="fav-count-pill">0</span>)
+                        </button>
+                        <button onclick="setCctvFilter('DISHUB', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3 py-2 rounded-lg border border-white/10 transition-all">Dishub</button>
+                        <button onclick="setCctvFilter('DISKOMINFO', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3 py-2 rounded-lg border border-white/10 transition-all">Diskominfo</button>
+                        <button onclick="setCctvFilter('DPU', this)" class="shrink-0 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface px-3 py-2 rounded-lg border border-white/10 transition-all">DPU</button>
                     </div>
                 </div>
 
                 <!-- Grid Daftar CCTV -->
-                <div id="cctv-list-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
-                    <!-- Diisi otomatis oleh JavaScript -->
+                <div id="cctv-list-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4"></div>
+
+                <!-- Peta Interaktif Leaflet -->
+                <div id="cctv-map-container" class="hidden glass-panel rounded-xl overflow-hidden border border-primary/20 shadow-lg">
+                    <div id="semarang-map" class="w-full h-[65dvh] min-h-[380px] z-10"></div>
                 </div>
             </div>
 
@@ -294,31 +477,27 @@
             <div id="view-image" class="hidden">
                 <div class="mb-4 sm:mb-6">
                     <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Static Image Analysis</h2>
-                    <p class="text-sm sm:text-base md:text-lg text-on-surface-variant">Upload foto untuk mendeteksi kendaraan</p>
+                    <p class="text-xs sm:text-base text-on-surface-variant">Upload foto lalu lintas untuk deteksi kendaraan berbasis GPU NMS</p>
                 </div>
 
-                <!-- Image Upload Control -->
-                <div class="glass-panel rounded-xl p-5 sm:p-6 mb-5 sm:mb-6 border-dashed border-2 border-outline hover:border-primary transition-colors text-center relative cursor-pointer active:scale-[0.99]" onclick="document.getElementById('image-upload-input').click()">
+                <div class="glass-panel rounded-xl p-5 sm:p-6 mb-5 border-dashed border-2 border-outline hover:border-primary transition-colors text-center relative cursor-pointer active:scale-[0.99]" onclick="document.getElementById('image-upload-input').click()">
                     <input type="file" id="image-upload-input" accept="image/*" class="hidden">
-                    <span class="material-symbols-outlined text-3xl sm:text-4xl text-primary mb-1.5 sm:mb-2">cloud_upload</span>
+                    <span class="material-symbols-outlined text-3xl sm:text-4xl text-primary mb-1.5">cloud_upload</span>
                     <h3 class="font-bold text-base sm:text-xl text-on-surface">Ketuk untuk Upload Gambar</h3>
                     <p class="text-xs sm:text-sm text-on-surface-variant mt-1">Mendukung format JPG, PNG, WEBP</p>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-                    <!-- Image Preview Section -->
-                    <div class="lg:col-span-8 flex flex-col gap-4 sm:gap-6">
-                        <div class="glass-panel rounded-xl overflow-hidden relative border-white/10 shadow-lg min-h-[240px] sm:min-h-[360px] md:min-h-[400px] flex items-center justify-center bg-surface-container-lowest p-2">
+                    <div class="lg:col-span-8 flex flex-col gap-4">
+                        <div class="glass-panel rounded-xl overflow-hidden relative border-white/10 shadow-lg min-h-[240px] sm:min-h-[360px] flex items-center justify-center bg-surface-container-lowest p-2">
                             <span id="img-placeholder" class="material-symbols-outlined text-outline text-5xl sm:text-6xl opacity-30">image</span>
-                            <!-- Container Image agar Canvas bisa menempel persis di atasnya -->
                             <div class="relative inline-block max-w-full max-h-full">
-                                <img id="preview-img" class="block max-w-full max-h-[55vh] sm:max-h-[70vh] object-contain hidden" />
+                                <img id="preview-img" class="block max-w-full max-h-[55vh] sm:max-h-[70vh] object-contain hidden"/>
                                 <canvas id="overlay-img" class="absolute top-0 left-0 w-full h-full pointer-events-none hidden"></canvas>
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Image Detection Results -->
+
                     <div class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
                         <h3 class="font-bold text-lg sm:text-xl text-on-surface border-b border-white/10 pb-2">Detection Results</h3>
                         <div class="glass-panel rounded-xl p-4 sm:p-6">
@@ -326,12 +505,17 @@
                                 <span class="font-bold text-base sm:text-lg text-on-surface">Total Kendaraan:</span>
                                 <span class="font-bold text-2xl sm:text-3xl text-primary text-glow" id="img-total">0</span>
                             </div>
-                            
-                            <ul class="space-y-2.5 sm:space-y-3 font-mono text-xs sm:text-sm" id="img-details-list">
+                            <div class="mb-4 pb-4 border-b border-white/10">
+                                <div class="flex justify-between items-center font-mono text-[11px] mb-1.5">
+                                    <span class="text-on-surface-variant">Ambang Confidence</span>
+                                    <span id="img-conf-value" class="text-primary font-bold">22%</span>
+                                </div>
+                                <input id="img-conf-slider" type="range" min="15" max="80" value="22" oninput="document.getElementById('img-conf-value').innerText = this.value + '%'" class="aegis-range w-full h-1.5 bg-surface-container-lowest rounded-lg cursor-pointer"/>
+                            </div>
+                            <ul class="space-y-2.5 font-mono text-xs sm:text-sm" id="img-details-list">
                                 <li class="text-on-surface-variant text-center py-4">Belum ada gambar yang dianalisis.</li>
                             </ul>
-                            
-                            <button id="btn-detect-img" class="w-full mt-5 sm:mt-6 bg-primary-container text-on-primary-container font-bold text-sm py-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 hidden">
+                            <button id="btn-detect-img" class="w-full mt-5 bg-primary-container text-on-primary-container font-bold text-sm py-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-2 hidden">
                                 <span class="material-symbols-outlined text-[20px]">search</span>
                                 Analyze Image Now
                             </button>
@@ -340,29 +524,201 @@
                 </div>
             </div>
 
+            <!-- ============================== -->
+            <!-- VIEW 4: TELEMETRY & EXPORT     -->
+            <!-- ============================== -->
+            <div id="view-telemetry" class="hidden">
+                <div class="mb-4 sm:mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">Telemetry &amp; Logs</h2>
+                        <p class="text-xs sm:text-base text-on-surface-variant">Grafik tren otomatis setiap 30 detik saat stream berjalan + ekspor data</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 font-mono text-xs">
+                        <button onclick="recordTelemetrySnapshot('Manual')" class="bg-primary-container text-on-primary-container font-bold px-3.5 py-2 rounded-lg hover:brightness-110 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">add_chart</span>
+                            Catat Sekarang
+                        </button>
+                        <button onclick="exportTelemetryCSV()" class="glass-panel hover:border-secondary/60 text-secondary px-3.5 py-2 rounded-lg flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">download</span>
+                            CSV
+                        </button>
+                        <button onclick="exportTelemetryJSON()" class="glass-panel hover:border-primary/60 text-primary px-3.5 py-2 rounded-lg flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">data_object</span>
+                            JSON
+                        </button>
+                        <button onclick="sendTelemetryToWebhook()" class="glass-panel hover:border-amber-400/60 text-amber-300 px-3.5 py-2 rounded-lg flex items-center gap-1.5" title="Kirim log terbaru ke Webhook / Apps Script">
+                            <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
+                            Webhook
+                        </button>
+                        <button onclick="clearTelemetryLogs()" class="glass-panel hover:border-error/60 text-error px-3 py-2 rounded-lg flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chart Card -->
+                <div class="glass-panel rounded-xl p-4 sm:p-5 mb-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm sm:text-base text-on-surface">Tren Volume Kendaraan</h3>
+                        <span class="font-mono text-[11px] text-on-surface-variant" id="telemetry-log-count">0 entri tersimpan</span>
+                    </div>
+                    <div class="relative h-[240px] sm:h-[300px] w-full">
+                        <canvas id="telemetry-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Telemetry Table -->
+                <div class="glass-panel rounded-xl overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left font-mono text-xs whitespace-nowrap">
+                            <thead class="bg-surface-container-lowest/80 text-primary border-b border-white/10">
+                                <tr>
+                                    <th class="px-4 py-3">Waktu</th>
+                                    <th class="px-4 py-3">Kamera</th>
+                                    <th class="px-3 py-3 text-right">Mobil</th>
+                                    <th class="px-3 py-3 text-right">Motor</th>
+                                    <th class="px-3 py-3 text-right">Bus</th>
+                                    <th class="px-3 py-3 text-right">Truk</th>
+                                    <th class="px-3 py-3 text-right">Masuk/Keluar</th>
+                                    <th class="px-3 py-3 text-right">Total</th>
+                                    <th class="px-4 py-3">Kepadatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="telemetry-table-body" class="divide-y divide-white/5 text-on-surface-variant">
+                                <tr>
+                                    <td colspan="9" class="px-4 py-8 text-center">Belum ada data telemetry. Mulai Live Stream atau klik "Catat Sekarang".</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================== -->
+            <!-- VIEW 5: SETTINGS               -->
+            <!-- ============================== -->
+            <div id="view-settings" class="hidden">
+                <div class="mb-4 sm:mb-6">
+                    <h2 class="font-bold text-2xl sm:text-3xl md:text-4xl text-on-surface tracking-tight mb-0.5 sm:mb-1">System Settings</h2>
+                    <p class="text-xs sm:text-base text-on-surface-variant">Kalibrasi threshold per kelas, performa AI, proxy CORS, dan integrasi webhook</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Per-Class Confidence Thresholds -->
+                    <div class="glass-panel rounded-xl p-4 sm:p-6 flex flex-col gap-4">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                            <h3 class="font-bold text-base sm:text-lg text-on-surface flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">tune</span>
+                                Threshold Confidence per Kelas
+                            </h3>
+                            <button onclick="resetSettingsToDefault()" class="font-mono text-xs text-on-surface-variant hover:text-primary">Default</button>
+                        </div>
+
+                        <div class="space-y-4 font-mono text-xs">
+                            <div class="pb-3 border-b border-white/10">
+                                <div class="flex justify-between mb-1"><span class="text-on-surface font-bold">Ambang Confidence (Global)</span><span class="text-primary font-bold" id="set-conf-global-val">35%</span></div>
+                                <input id="set-conf-global" type="range" min="15" max="80" value="35" oninput="updateGlobalConfidence(this.value)" class="aegis-range w-full h-1.5"/>
+                                <p class="text-[10px] text-outline mt-1">Mengatur seluruh kelas secara proporsional (tersinkronisasi dengan slider Live Stream).</p>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1"><span>Mobil (car)</span><span class="text-primary font-bold" id="set-th-car-val">35%</span></div>
+                                <input id="set-th-car" type="range" min="15" max="80" value="35" oninput="updateThresholdSetting('car', this.value)" class="aegis-range w-full h-1.5"/>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1"><span>Motor (motorcycle)</span><span class="text-primary font-bold" id="set-th-motorcycle-val">25%</span></div>
+                                <input id="set-th-motorcycle" type="range" min="15" max="80" value="25" oninput="updateThresholdSetting('motorcycle', this.value)" class="aegis-range w-full h-1.5"/>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1"><span>Bus (bus)</span><span class="text-primary font-bold" id="set-th-bus-val">40%</span></div>
+                                <input id="set-th-bus" type="range" min="15" max="80" value="40" oninput="updateThresholdSetting('bus', this.value)" class="aegis-range w-full h-1.5"/>
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-1"><span>Truk (truck)</span><span class="text-primary font-bold" id="set-th-truck-val">40%</span></div>
+                                <input id="set-th-truck" type="range" min="15" max="80" value="40" oninput="updateThresholdSetting('truck', this.value)" class="aegis-range w-full h-1.5"/>
+                            </div>
+                            <div class="pt-2 border-t border-white/10">
+                                <div class="flex justify-between mb-1"><span>NMS IoU Threshold</span><span class="text-primary font-bold" id="set-iou-val">45%</span></div>
+                                <input id="set-iou" type="range" min="20" max="75" value="45" oninput="updateIouSetting(this.value)" class="aegis-range w-full h-1.5"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Engine, Eco Mode & Network Settings -->
+                    <div class="glass-panel rounded-xl p-4 sm:p-6 flex flex-col gap-4">
+                        <h3 class="font-bold text-base sm:text-lg text-on-surface border-b border-white/10 pb-2.5 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">memory</span>
+                            AI Engine &amp; Integrasi
+                        </h3>
+
+                        <div class="space-y-4 font-mono text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-on-surface-variant mb-1.5">TF.js Backend</label>
+                                    <select id="set-backend" onchange="changeTfBackend(this.value)" class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2 px-3 text-on-surface focus:border-primary outline-none">
+                                        <option value="webgl">WebGL (GPU - Direkomendasikan)</option>
+                                        <option value="cpu">CPU (Fallback jika GPU error)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-on-surface-variant mb-1.5">Batas FPS Inferensi (Eco HP)</label>
+                                    <select id="set-fps-limit" onchange="updateFpsLimit(this.value)" class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2 px-3 text-on-surface focus:border-primary outline-none">
+                                        <option value="0">Tanpa Batas (Max)</option>
+                                        <option value="15">15 FPS (Seimbang)</option>
+                                        <option value="10">10 FPS (Hemat HP)</option>
+                                        <option value="5">5 FPS (Ultra Eco)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-on-surface-variant mb-1.5">CORS Proxy URL (Opsional)</label>
+                                <input id="set-cors-proxy" type="url" placeholder="Contoh: http://localhost:8080/ atau https://proxy.anda/?url="
+                                       oninput="updateNetworkSetting('corsProxy', this.value)"
+                                       class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2 px-3 text-on-surface focus:border-primary outline-none"/>
+                                <p class="text-[10px] text-outline mt-1">Kosongkan jika stream sudah bisa dianalisis langsung. Isi jika muncul error CORS / tainted canvas.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-on-surface-variant mb-1.5">Webhook / Google Apps Script URL (Opsional)</label>
+                                <input id="set-webhook-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                                       oninput="updateNetworkSetting('webhookUrl', this.value)"
+                                       class="w-full bg-surface-container-lowest border border-white/10 rounded-lg py-2 px-3 text-on-surface focus:border-primary outline-none"/>
+                                <p class="text-[10px] text-outline mt-1">Digunakan tombol Webhook pada menu Telemetry untuk mengirim JSON ringkasan hitungan.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </main>
 
-        <!-- Mobile Bottom Navigation Bar -->
+        <!-- Mobile Bottom Navigation Bar (4 Main Tabs + Drawer for Settings) -->
         <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#11192c]/95 backdrop-blur-xl border-t border-white/10 pb-safe">
-            <div class="grid grid-cols-3 h-16 px-2">
-                <button id="bnav-live" onclick="switchView('live')" class="bnav-active flex flex-col items-center justify-center gap-1 transition-colors">
-                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center transition-all">
+            <div class="grid grid-cols-4 h-16 px-1">
+                <button id="bnav-live" onclick="switchView('live')" class="bnav-active flex flex-col items-center justify-center gap-0.5 transition-colors">
+                    <span class="bnav-pill px-3.5 py-0.5 rounded-full flex items-center justify-center transition-all">
                         <span class="material-symbols-outlined text-[20px]">videocam</span>
                     </span>
-                    <span class="font-mono text-[10px] font-medium">Live AI</span>
+                    <span class="font-mono text-[10px]">Live AI</span>
                 </button>
-                <button id="bnav-semarang" onclick="switchView('semarang')" class="text-on-surface-variant flex flex-col items-center justify-center gap-1 transition-colors">
-                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center relative transition-all">
+                <button id="bnav-semarang" onclick="switchView('semarang')" class="text-on-surface-variant flex flex-col items-center justify-center gap-0.5 transition-colors">
+                    <span class="bnav-pill px-3.5 py-0.5 rounded-full flex items-center justify-center relative transition-all">
                         <span class="material-symbols-outlined text-[20px]">location_on</span>
                         <span class="absolute -top-1 -right-1 text-[8px] font-mono bg-primary text-on-primary-container font-bold px-1 rounded-full">76</span>
                     </span>
-                    <span class="font-mono text-[10px] font-medium">CCTV SMG</span>
+                    <span class="font-mono text-[10px]">CCTV</span>
                 </button>
-                <button id="bnav-image" onclick="switchView('image')" class="text-on-surface-variant flex flex-col items-center justify-center gap-1 transition-colors">
-                    <span class="bnav-pill px-4 py-0.5 rounded-full flex items-center justify-center transition-all">
+                <button id="bnav-telemetry" onclick="switchView('telemetry')" class="text-on-surface-variant flex flex-col items-center justify-center gap-0.5 transition-colors">
+                    <span class="bnav-pill px-3.5 py-0.5 rounded-full flex items-center justify-center transition-all">
+                        <span class="material-symbols-outlined text-[20px]">analytics</span>
+                    </span>
+                    <span class="font-mono text-[10px]">Telemetry</span>
+                </button>
+                <button id="bnav-image" onclick="switchView('image')" class="text-on-surface-variant flex flex-col items-center justify-center gap-0.5 transition-colors">
+                    <span class="bnav-pill px-3.5 py-0.5 rounded-full flex items-center justify-center transition-all">
                         <span class="material-symbols-outlined text-[20px]">image</span>
                     </span>
-                    <span class="font-mono text-[10px] font-medium">Image AI</span>
+                    <span class="font-mono text-[10px]">Image</span>
                 </button>
             </div>
         </nav>
@@ -404,94 +760,148 @@
         </div>
     </div>
 
-    <!-- AI Core & CCTV Scripts -->
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-[120] hidden glass-panel border-primary/40 text-on-surface font-mono text-xs px-4 py-2.5 rounded-xl shadow-2xl"></div>
+
+    <!-- CORE SCRIPTS -->
     <script>
         // ==========================
-        // DATA CCTV SEMARANG (76 STREAM)
+        // 0. DATA CCTV SEMARANG (76 STREAM)
         // ==========================
         const SEMARANG_CCTVS = [
-            { name: "KYAI SALEH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986660", lng: "110.413935", url: "https://livepantau.semarangkota.go.id/e56031eb-9a3c-4e21-80dc-611acf97828e/index.m3u8" },
-            { name: "THAMRIN PANDANARAN 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987448", lng: "110.417212", url: "https://livepantau.semarangkota.go.id/b764939d-d4d5-4f2a-9dd4-10977ab894ac/index.m3u8" },
-            { name: "Ki MANGUN SARKORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.992885", lng: "110.428826", url: "https://livepantau.semarangkota.go.id/d5b18bf3-5790-4000-aafb-13f81c696275/index.m3u8" },
-            { name: "BANGKONG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994345", lng: "110.431973", url: "https://livepantau.semarangkota.go.id/8cd08262-38e8-4838-897a-674bff3b49c8/index.m3u8" },
-            { name: "MILO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.995031", lng: "110.433841", url: "https://livepantau.semarangkota.go.id/ebd1c768-2bc3-4fe4-ab53-f7ca581be26f/index.m3u8" },
-            { name: "KALIBANTENG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984574", lng: "110.383514", url: "https://livepantau.semarangkota.go.id/84c11d7d-2ff6-41cb-b0ae-6becdb560d76/index.m3u8" },
-            { name: "KALIBANTENG 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984574", lng: "110.383514", url: "https://livepantau.semarangkota.go.id/d6bc1bc1-82a5-4e2f-9931-6f57825f00ab/index.m3u8" },
-            { name: "SIMP EXIT TOL KRAPYAK 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987905", lng: "110.368342", url: "https://livepantau.semarangkota.go.id/78d51366-b070-476f-93c5-9857d9d64ed8/index.m3u8" },
-            { name: "SIMPANG KARIADI PTZ", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994456", lng: "110.406797", url: "https://livepantau.semarangkota.go.id/f2d13091-a98d-4a18-b71c-5fd0eaeb3bb2/index.m3u8" },
-            { name: "KARIADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994456", lng: "110.406797", url: "https://livepantau.semarangkota.go.id/17d3f3c1-aed4-4232-a4e4-8266cdf23dc5/index.m3u8" },
-            { name: "POLDA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.997346", lng: "110.419463", url: "https://livepantau.semarangkota.go.id/d355ee82-33d3-469e-908f-63cf2af33459/index.m3u8" },
-            { name: "SUPRIYADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.005675", lng: "110.454374", url: "https://livepantau.semarangkota.go.id/88f169d7-2e24-425c-89c4-c5e152a5b7ce/index.m3u8" },
-            { name: "PETERONGAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.004603", lng: "110.432180", url: "https://livepantau.semarangkota.go.id/974722c1-3f94-4553-96b1-3f2354532d30/index.m3u8" },
-            { name: "FATMAWATI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.011119", lng: "110.472783", url: "https://livepantau.semarangkota.go.id/f9523689-b298-41e7-bec5-4c2762bf15a7/index.m3u8" },
-            { name: "JRAKAH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986627", lng: "110.360600", url: "https://livepantau.semarangkota.go.id/aee224e9-ff3f-4e57-8fe8-ec0487ba30e7/index.m3u8" },
-            { name: "GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986005", lng: "110.422359", url: "https://livepantau.semarangkota.go.id/fbffa9c9-acc1-4c2e-87fa-74fc18aaef85/index.m3u8" },
-            { name: "PASAR KAMBING 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.008614", lng: "110.432676", url: "https://livepantau.semarangkota.go.id/94e727b4-74ee-47f4-9239-51f53541efd5/index.m3u8" },
-            { name: "SP. AKPOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.015755", lng: "110.418392", url: "https://livepantau.semarangkota.go.id/f7b49dcd-b771-40ed-85c5-d5c76060fc08/index.m3u8" },
-            { name: "HANOMAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.986629", lng: "110.375085", url: "https://livepantau.semarangkota.go.id/0f6c286d-0fbf-41e6-9366-6cabac852a42/index.m3u8" },
-            { name: "Tugumuda 3", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.983553", lng: "110.410072", url: "https://livepantau.semarangkota.go.id/70a8f153-d107-4780-9448-f837735f7d5b/index.m3u8" },
-            { name: "BALAIKOTA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.981803", lng: "110.412037", url: "https://livepantau.semarangkota.go.id/b5161247-a6b6-4c55-b5da-72b0d53ac393/index.m3u8" },
-            { name: "SIMPANG LIMA 1 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.989453", lng: "110.422483", url: "https://livepantau.semarangkota.go.id/91ea3171-b08b-46f0-b50f-f7f2006f1ad4/index.m3u8" },
-            { name: "SIMPANG LIMA 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.989702", lng: "110.423939", url: "https://livepantau.semarangkota.go.id/12789d4f-c993-4b78-8bb1-4e40a0e4a3c1/index.m3u8" },
-            { name: "KALIWIRU", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.023496", lng: "110.420393", url: "https://livepantau.semarangkota.go.id/5f2562e1-de76-481e-8877-f3c0eaaa1a6b/index.m3u8" },
-            { name: "PUCANG GADING", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.018039", lng: "110.489668", url: "https://livepantau.semarangkota.go.id/cae75ce7-bbef-40ca-b0a0-f8e5c80d99b4/index.m3u8" },
-            { name: "Bea Cukai", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.962163", lng: "110.394355", url: "https://livepantau.semarangkota.go.id/a97372d7-39b5-441a-8aeb-2554e2f46cc9/index.m3u8" },
-            { name: "Tugumuda 2 Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984086", lng: "110.409575", url: "https://livepantau.semarangkota.go.id/e289a4c8-5a46-4c7d-9618-b9af1acba513/index.m3u8" },
-            { name: "Tugumuda 3-2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984086", lng: "110.409575", url: "https://livepantau.semarangkota.go.id/234971ef-a929-4587-a39c-c15cb002e886/index.m3u8" },
-            { name: "INDRAPRASTA-IMAM BONJOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.978571", lng: "110.411636", url: "https://livepantau.semarangkota.go.id/f28be961-ca2c-4f07-aecc-dda8b5c2cda1/index.m3u8" },
-            { name: "BERGOTA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.993293", lng: "110.413741", url: "https://livepantau.semarangkota.go.id/ccda23ec-cda2-4c9f-aa0a-96eb934de1af/index.m3u8" },
-            { name: "SIMPANG THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985533", lng: "110.417617", url: "https://livepantau.semarangkota.go.id/1905a250-dd58-4aaa-98e4-44760504c55d/index.m3u8" },
-            { name: "BATAN-THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985533", lng: "110.417617", url: "https://livepantau.semarangkota.go.id/61aaf83a-f444-4094-9de1-b7e58c0e712c/index.m3u8" },
-            { name: "Exit Tol Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.061032", lng: "110.413642", url: "https://livepantau.semarangkota.go.id/72ec9e52-d1e3-4372-8b9a-915e397b9b3b/index.m3u8" },
-            { name: "Simp Sukun", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.062606", lng: "110.412970", url: "https://livepantau.semarangkota.go.id/823b9c82-a538-4c24-b5f0-37bfb3d513ed/index.m3u8" },
-            { name: "BUNDARAN DIPONEGORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.007794", lng: "110.416043", url: "https://livepantau.semarangkota.go.id/81f4de86-c2f0-4ce9-9065-186c9b468f86/index.m3u8" },
-            { name: "TUGUMUDA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984357", lng: "110.409150", url: "https://livepantau.semarangkota.go.id/713dbae4-652c-4bf2-b5fc-9383fbfc8d61/index.m3u8" },
-            { name: "KALIGARANG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.995767", lng: "110.402313", url: "https://livepantau.semarangkota.go.id/78fd4c68-2f12-4baf-bdd1-c09ee78240e8/index.m3u8" },
-            { name: "TLOGOSARI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.991076", lng: "110.457992", url: "https://livepantau.semarangkota.go.id/27e06af3-4e72-4c5b-94a2-2524ecd3c653/index.m3u8" },
-            { name: "TITIK NOL", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.968889", lng: "110.424695", url: "https://livepantau.semarangkota.go.id/b91429fa-2f03-4d71-81cb-fa4cdcc18c3b/index.m3u8" },
-            { name: "Jembatan Mberok", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.968560", lng: "110.425042", url: "https://livepantau.semarangkota.go.id/aa0cfde6-1789-4446-9f9d-5f24b3cdcbd6/index.m3u8" },
-            { name: "Fly Over Jatingaleh Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.031380", lng: "110.418119", url: "https://livepantau.semarangkota.go.id/0bd87283-1111-4f8a-b384-c029cde027d6/index.m3u8" },
-            { name: "DPU-Kel.Wonosari", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.974747", lng: "110.315601", url: "https://livepantau.semarangkota.go.id/1711fd37-c987-41c4-9df2-d457c9baf933/index.m3u8" },
-            { name: "DPU-Terowongan Soetta USM", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.979362", lng: "110.451175", url: "https://livepantau.semarangkota.go.id/664955ba-3413-4e25-8767-37d86e131eed/index.m3u8" },
-            { name: "DPU_Pahlawan", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.992240", lng: "110.421860", url: "https://livepantau.semarangkota.go.id/84ae2024-2f6a-4a5e-ac96-011c02f5a8f6/index.m3u8" },
-            { name: "Fly Over Jatingaleh", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.030799", lng: "110.418181", url: "https://livepantau.semarangkota.go.id/2ce4226b-a538-42b0-8d1d-a7d243a876c8/index.m3u8" },
-            { name: "Bukit Sari", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.043875", lng: "110.421578", url: "https://livepantau.semarangkota.go.id/b701bbe5-f0c6-4aa2-be91-e9034144b941/index.m3u8" },
-            { name: "Patung Diponegoro 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.048618", lng: "110.419655", url: "https://livepantau.semarangkota.go.id/78e94e1f-7672-4428-a8fd-e2772e8470f7/index.m3u8" },
-            { name: "Pasar Banyumanik", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.073300", lng: "110.411152", url: "https://livepantau.semarangkota.go.id/1d3169bb-7430-4cc7-9a19-ca1f171e5a2e/index.m3u8" },
-            { name: "COUNTING BANYUMANIK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.074310", lng: "110.411183", url: "https://livepantau.semarangkota.go.id/9cd24b30-1cdb-4578-9e5e-430805246835/index.m3u8" },
-            { name: "Counting Krapyak", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987779", lng: "110.368201", url: "https://livepantau.semarangkota.go.id/0cb2c211-3639-41b9-80e5-6eb2315af128/index.m3u8" },
-            { name: "Bawah Tol X3W_IN", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: "-6.956617", lng: "110.451341", url: "https://livepantau.semarangkota.go.id/24a08fe2-8867-4cde-b105-d5f23942b53d/index.m3u8" },
-            { name: "Bundaran Madukoro", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.980880", lng: "110.399052", url: "https://livepantau.semarangkota.go.id/7aa6c09d-fb2f-4432-a907-26ffa5d77de4/index.m3u8" },
-            { name: "Tugumuda 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.984831", lng: "110.410140", url: "https://livepantau.semarangkota.go.id/0557d3aa-f522-4ad0-a0c2-012ab68b37f7/index.m3u8" },
-            { name: "Camera 01", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.072943", lng: "110.411183", url: "https://livepantau.semarangkota.go.id/f47376f9-8fd4-4ac6-92f3-24bc5edfa057/index.m3u8" },
-            { name: "PAHLAWAN PTZ 1", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/50796dd8-cafa-4ee4-9fca-1758a9084cf6/index.m3u8" },
-            { name: "PAHLAWAN PTZ 2", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/2555a05d-49cd-4fed-832c-1a312b8ee380/index.m3u8" },
-            { name: "PAHLAWAN 180", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.994519", lng: "110.420811", url: "https://livepantau.semarangkota.go.id/1b35ab4b-9813-4e75-bcaa-1ee784da76dc/index.m3u8" },
-            { name: "ARAH TUGU TUNAS", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.992805", lng: "110.420726", url: "https://livepantau.semarangkota.go.id/3e595e8a-0451-4836-838f-6a7a1cf8ed87/index.m3u8" },
-            { name: "PEMUDA - GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.973747", lng: "110.419979", url: "https://livepantau.semarangkota.go.id/d348b013-34ce-4e7d-8b92-269b5d8f8d70/index.m3u8" },
-            { name: "MT Haryono", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.985657", lng: "110.431589", url: "https://livepantau.semarangkota.go.id/f949a738-867c-452b-b823-dc9d25b8da56/index.m3u8" },
-            { name: "SRIWIJAYA 02", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-7.001459", lng: "110.424414", url: "https://livepantau.semarangkota.go.id/ea96cd81-018e-40a0-ac2a-9867c51e70db/index.m3u8" },
-            { name: "SRIWIJAYA 01", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-7.001459", lng: "110.424414", url: "https://livepantau.semarangkota.go.id/fd47f2a2-05ae-4a32-bc85-9b694c08f030/index.m3u8" },
-            { name: "SIMPANG TENTREM MALL", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.986070", lng: "110.422393", url: "https://livepantau.semarangkota.go.id/354d525c-a889-4c19-b903-b68815f5fe43/index.m3u8" },
-            { name: "ARAH PANDANARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.991546", lng: "110.420019", url: "https://livepantau.semarangkota.go.id/107393a3-f088-4781-bbf1-3ec667369396/index.m3u8" },
-            { name: "SIMPANG WAGISAN TAMAN KASMARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.991402", lng: "110.406325", url: "https://livepantau.semarangkota.go.id/f01f7fd1-2f09-477f-b80f-a799d3729535/index.m3u8" },
-            { name: "METRO JOHAR", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.971095", lng: "110.422773", url: "https://livepantau.semarangkota.go.id/89810d94-3507-49e5-b941-056825f2936d/index.m3u8" },
-            { name: "Counting Exit Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-7.060908", lng: "110.413845", url: "https://livepantau.semarangkota.go.id/ff9520de-5ece-4822-b1ab-9a5bcca8e948/index.m3u8" },
-            { name: "Counting KIW", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.980713", lng: "110.334444", url: "https://livepantau.semarangkota.go.id/d4331eb0-1882-4510-9059-223af2133205/index.m3u8" },
-            { name: "Sam Poo Kong ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994835", lng: "110.399249", url: "https://livepantau.semarangkota.go.id/482d6c7e-f71f-450f-87bd-6e8ca13571f9/index.m3u8" },
-            { name: "Simpang Paragon", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.977595", lng: "110.416486", url: "https://livepantau.semarangkota.go.id/eb734347-515d-49d7-889a-af7192672cb6/index.m3u8" },
-            { name: "Gajah ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.999811", lng: "110.444991", url: "https://livepantau.semarangkota.go.id/b68f8da3-c8a9-4f39-a3a3-293571d409ba/index.m3u8" },
-            { name: "RUAS KERAPYAK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.987600", lng: "110.368767", url: "https://livepantau.semarangkota.go.id/721ecde4-006d-44a5-85db-0f831a82d106/index.m3u8" },
-            { name: "Karangayu ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.982547", lng: "110.391723", url: "https://livepantau.semarangkota.go.id/c7f6bec5-6424-42c2-a8da-73977033e253/index.m3u8" },
-            { name: "Karangayu ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.982547", lng: "110.391723", url: "https://livepantau.semarangkota.go.id/77379954-493b-40d9-87cf-39a7f8bfb49d/index.m3u8" },
-            { name: "Sam Poo Kong ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: "-6.994831", lng: "110.399409", url: "https://livepantau.semarangkota.go.id/23af8322-deb5-4bd9-918a-0b16694e26a6/index.m3u8" },
-            { name: "JPO JALAN AHMAD YANI", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: "-6.990927", lng: "110.424452", url: "https://livepantau.semarangkota.go.id/65ff833c-1a6a-499d-ab84-b03de5d19ab8/index.m3u8" }
+            { name: "KYAI SALEH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.986660, lng: 110.413935, url: "https://livepantau.semarangkota.go.id/e56031eb-9a3c-4e21-80dc-611acf97828e/index.m3u8" },
+            { name: "THAMRIN PANDANARAN 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.987448, lng: 110.417212, url: "https://livepantau.semarangkota.go.id/b764939d-d4d5-4f2a-9dd4-10977ab894ac/index.m3u8" },
+            { name: "Ki MANGUN SARKORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.992885, lng: 110.428826, url: "https://livepantau.semarangkota.go.id/d5b18bf3-5790-4000-aafb-13f81c696275/index.m3u8" },
+            { name: "BANGKONG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.994345, lng: 110.431973, url: "https://livepantau.semarangkota.go.id/8cd08262-38e8-4838-897a-674bff3b49c8/index.m3u8" },
+            { name: "MILO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.995031, lng: 110.433841, url: "https://livepantau.semarangkota.go.id/ebd1c768-2bc3-4fe4-ab53-f7ca581be26f/index.m3u8" },
+            { name: "KALIBANTENG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984574, lng: 110.383514, url: "https://livepantau.semarangkota.go.id/84c11d7d-2ff6-41cb-b0ae-6becdb560d76/index.m3u8" },
+            { name: "KALIBANTENG 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984574, lng: 110.383514, url: "https://livepantau.semarangkota.go.id/d6bc1bc1-82a5-4e2f-9931-6f57825f00ab/index.m3u8" },
+            { name: "SIMP EXIT TOL KRAPYAK 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.987905, lng: 110.368342, url: "https://livepantau.semarangkota.go.id/78d51366-b070-476f-93c5-9857d9d64ed8/index.m3u8" },
+            { name: "SIMPANG KARIADI PTZ", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.994456, lng: 110.406797, url: "https://livepantau.semarangkota.go.id/f2d13091-a98d-4a18-b71c-5fd0eaeb3bb2/index.m3u8" },
+            { name: "KARIADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.994456, lng: 110.406797, url: "https://livepantau.semarangkota.go.id/17d3f3c1-aed4-4232-a4e4-8266cdf23dc5/index.m3u8" },
+            { name: "POLDA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.997346, lng: 110.419463, url: "https://livepantau.semarangkota.go.id/d355ee82-33d3-469e-908f-63cf2af33459/index.m3u8" },
+            { name: "SUPRIYADI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.005675, lng: 110.454374, url: "https://livepantau.semarangkota.go.id/88f169d7-2e24-425c-89c4-c5e152a5b7ce/index.m3u8" },
+            { name: "PETERONGAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.004603, lng: 110.432180, url: "https://livepantau.semarangkota.go.id/974722c1-3f94-4553-96b1-3f2354532d30/index.m3u8" },
+            { name: "FATMAWATI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.011119, lng: 110.472783, url: "https://livepantau.semarangkota.go.id/f9523689-b298-41e7-bec5-4c2762bf15a7/index.m3u8" },
+            { name: "JRAKAH", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.986627, lng: 110.360600, url: "https://livepantau.semarangkota.go.id/aee224e9-ff3f-4e57-8fe8-ec0487ba30e7/index.m3u8" },
+            { name: "GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.986005, lng: 110.422359, url: "https://livepantau.semarangkota.go.id/fbffa9c9-acc1-4c2e-87fa-74fc18aaef85/index.m3u8" },
+            { name: "PASAR KAMBING 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.008614, lng: 110.432676, url: "https://livepantau.semarangkota.go.id/94e727b4-74ee-47f4-9239-51f53541efd5/index.m3u8" },
+            { name: "SP. AKPOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.015755, lng: 110.418392, url: "https://livepantau.semarangkota.go.id/f7b49dcd-b771-40ed-85c5-d5c76060fc08/index.m3u8" },
+            { name: "HANOMAN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.986629, lng: 110.375085, url: "https://livepantau.semarangkota.go.id/0f6c286d-0fbf-41e6-9366-6cabac852a42/index.m3u8" },
+            { name: "Tugumuda 3", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.983553, lng: 110.410072, url: "https://livepantau.semarangkota.go.id/70a8f153-d107-4780-9448-f837735f7d5b/index.m3u8" },
+            { name: "BALAIKOTA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.981803, lng: 110.412037, url: "https://livepantau.semarangkota.go.id/b5161247-a6b6-4c55-b5da-72b0d53ac393/index.m3u8" },
+            { name: "SIMPANG LIMA 1 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.989453, lng: 110.422483, url: "https://livepantau.semarangkota.go.id/91ea3171-b08b-46f0-b50f-f7f2006f1ad4/index.m3u8" },
+            { name: "SIMPANG LIMA 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.989702, lng: 110.423939, url: "https://livepantau.semarangkota.go.id/12789d4f-c993-4b78-8bb1-4e40a0e4a3c1/index.m3u8" },
+            { name: "KALIWIRU", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.023496, lng: 110.420393, url: "https://livepantau.semarangkota.go.id/5f2562e1-de76-481e-8877-f3c0eaaa1a6b/index.m3u8" },
+            { name: "PUCANG GADING", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.018039, lng: 110.489668, url: "https://livepantau.semarangkota.go.id/cae75ce7-bbef-40ca-b0a0-f8e5c80d99b4/index.m3u8" },
+            { name: "Bea Cukai", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.962163, lng: 110.394355, url: "https://livepantau.semarangkota.go.id/a97372d7-39b5-441a-8aeb-2554e2f46cc9/index.m3u8" },
+            { name: "Tugumuda 2 Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984086, lng: 110.409575, url: "https://livepantau.semarangkota.go.id/e289a4c8-5a46-4c7d-9618-b9af1acba513/index.m3u8" },
+            { name: "Tugumuda 3-2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984086, lng: 110.409575, url: "https://livepantau.semarangkota.go.id/234971ef-a929-4587-a39c-c15cb002e886/index.m3u8" },
+            { name: "INDRAPRASTA-IMAM BONJOL", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.978571, lng: 110.411636, url: "https://livepantau.semarangkota.go.id/f28be961-ca2c-4f07-aecc-dda8b5c2cda1/index.m3u8" },
+            { name: "BERGOTA 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.993293, lng: 110.413741, url: "https://livepantau.semarangkota.go.id/ccda23ec-cda2-4c9f-aa0a-96eb934de1af/index.m3u8" },
+            { name: "SIMPANG THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.985533, lng: 110.417617, url: "https://livepantau.semarangkota.go.id/1905a250-dd58-4aaa-98e4-44760504c55d/index.m3u8" },
+            { name: "BATAN-THAMRIN", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.985533, lng: 110.417617, url: "https://livepantau.semarangkota.go.id/61aaf83a-f444-4094-9de1-b7e58c0e712c/index.m3u8" },
+            { name: "Exit Tol Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.061032, lng: 110.413642, url: "https://livepantau.semarangkota.go.id/72ec9e52-d1e3-4372-8b9a-915e397b9b3b/index.m3u8" },
+            { name: "Simp Sukun", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.062606, lng: 110.412970, url: "https://livepantau.semarangkota.go.id/823b9c82-a538-4c24-b5f0-37bfb3d513ed/index.m3u8" },
+            { name: "BUNDARAN DIPONEGORO", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.007794, lng: 110.416043, url: "https://livepantau.semarangkota.go.id/81f4de86-c2f0-4ce9-9065-186c9b468f86/index.m3u8" },
+            { name: "TUGUMUDA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984357, lng: 110.409150, url: "https://livepantau.semarangkota.go.id/713dbae4-652c-4bf2-b5fc-9383fbfc8d61/index.m3u8" },
+            { name: "KALIGARANG", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.995767, lng: 110.402313, url: "https://livepantau.semarangkota.go.id/78fd4c68-2f12-4baf-bdd1-c09ee78240e8/index.m3u8" },
+            { name: "TLOGOSARI", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.991076, lng: 110.457992, url: "https://livepantau.semarangkota.go.id/27e06af3-4e72-4c5b-94a2-2524ecd3c653/index.m3u8" },
+            { name: "TITIK NOL", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: -6.968889, lng: 110.424695, url: "https://livepantau.semarangkota.go.id/b91429fa-2f03-4d71-81cb-fa4cdcc18c3b/index.m3u8" },
+            { name: "Jembatan Mberok", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.968560, lng: 110.425042, url: "https://livepantau.semarangkota.go.id/aa0cfde6-1789-4446-9f9d-5f24b3cdcbd6/index.m3u8" },
+            { name: "Fly Over Jatingaleh Wide", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.031380, lng: 110.418119, url: "https://livepantau.semarangkota.go.id/0bd87283-1111-4f8a-b384-c029cde027d6/index.m3u8" },
+            { name: "DPU-Kel.Wonosari", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: -6.974747, lng: 110.315601, url: "https://livepantau.semarangkota.go.id/1711fd37-c987-41c4-9df2-d457c9baf933/index.m3u8" },
+            { name: "DPU-Terowongan Soetta USM", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: -6.979362, lng: 110.451175, url: "https://livepantau.semarangkota.go.id/664955ba-3413-4e25-8767-37d86e131eed/index.m3u8" },
+            { name: "DPU_Pahlawan", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: -6.992240, lng: 110.421860, url: "https://livepantau.semarangkota.go.id/84ae2024-2f6a-4a5e-ac96-011c02f5a8f6/index.m3u8" },
+            { name: "Fly Over Jatingaleh", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.030799, lng: 110.418181, url: "https://livepantau.semarangkota.go.id/2ce4226b-a538-42b0-8d1d-a7d243a876c8/index.m3u8" },
+            { name: "Bukit Sari", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.043875, lng: 110.421578, url: "https://livepantau.semarangkota.go.id/b701bbe5-f0c6-4aa2-be91-e9034144b941/index.m3u8" },
+            { name: "Patung Diponegoro 360", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.048618, lng: 110.419655, url: "https://livepantau.semarangkota.go.id/78e94e1f-7672-4428-a8fd-e2772e8470f7/index.m3u8" },
+            { name: "Pasar Banyumanik", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.073300, lng: 110.411152, url: "https://livepantau.semarangkota.go.id/1d3169bb-7430-4cc7-9a19-ca1f171e5a2e/index.m3u8" },
+            { name: "COUNTING BANYUMANIK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.074310, lng: 110.411183, url: "https://livepantau.semarangkota.go.id/9cd24b30-1cdb-4578-9e5e-430805246835/index.m3u8" },
+            { name: "Counting Krapyak", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.987779, lng: 110.368201, url: "https://livepantau.semarangkota.go.id/0cb2c211-3639-41b9-80e5-6eb2315af128/index.m3u8" },
+            { name: "Bawah Tol X3W_IN", owner: "DPU KOTA SEMARANG", agency: "DPU", lat: -6.956617, lng: 110.451341, url: "https://livepantau.semarangkota.go.id/24a08fe2-8867-4cde-b105-d5f23942b53d/index.m3u8" },
+            { name: "Bundaran Madukoro", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.980880, lng: 110.399052, url: "https://livepantau.semarangkota.go.id/7aa6c09d-fb2f-4432-a907-26ffa5d77de4/index.m3u8" },
+            { name: "Tugumuda 2", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.984831, lng: 110.410140, url: "https://livepantau.semarangkota.go.id/0557d3aa-f522-4ad0-a0c2-012ab68b37f7/index.m3u8" },
+            { name: "Camera 01", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.072943, lng: 110.411183, url: "https://livepantau.semarangkota.go.id/f47376f9-8fd4-4ac6-92f3-24bc5edfa057/index.m3u8" },
+            { name: "PAHLAWAN PTZ 1", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.994519, lng: 110.420811, url: "https://livepantau.semarangkota.go.id/50796dd8-cafa-4ee4-9fca-1758a9084cf6/index.m3u8" },
+            { name: "PAHLAWAN PTZ 2", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.994519, lng: 110.420811, url: "https://livepantau.semarangkota.go.id/2555a05d-49cd-4fed-832c-1a312b8ee380/index.m3u8" },
+            { name: "PAHLAWAN 180", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.994519, lng: 110.420811, url: "https://livepantau.semarangkota.go.id/1b35ab4b-9813-4e75-bcaa-1ee784da76dc/index.m3u8" },
+            { name: "ARAH TUGU TUNAS", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.992805, lng: 110.420726, url: "https://livepantau.semarangkota.go.id/3e595e8a-0451-4836-838f-6a7a1cf8ed87/index.m3u8" },
+            { name: "PEMUDA - GAJAHMADA", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.973747, lng: 110.419979, url: "https://livepantau.semarangkota.go.id/d348b013-34ce-4e7d-8b92-269b5d8f8d70/index.m3u8" },
+            { name: "MT Haryono", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.985657, lng: 110.431589, url: "https://livepantau.semarangkota.go.id/f949a738-867c-452b-b823-dc9d25b8da56/index.m3u8" },
+            { name: "SRIWIJAYA 02", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -7.001459, lng: 110.424414, url: "https://livepantau.semarangkota.go.id/ea96cd81-018e-40a0-ac2a-9867c51e70db/index.m3u8" },
+            { name: "SRIWIJAYA 01", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -7.001459, lng: 110.424414, url: "https://livepantau.semarangkota.go.id/fd47f2a2-05ae-4a32-bc85-9b694c08f030/index.m3u8" },
+            { name: "SIMPANG TENTREM MALL", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.986070, lng: 110.422393, url: "https://livepantau.semarangkota.go.id/354d525c-a889-4c19-b903-b68815f5fe43/index.m3u8" },
+            { name: "ARAH PANDANARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.991546, lng: 110.420019, url: "https://livepantau.semarangkota.go.id/107393a3-f088-4781-bbf1-3ec667369396/index.m3u8" },
+            { name: "SIMPANG WAGISAN TAMAN KASMARAN", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.991402, lng: 110.406325, url: "https://livepantau.semarangkota.go.id/f01f7fd1-2f09-477f-b80f-a799d3729535/index.m3u8" },
+            { name: "METRO JOHAR", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.971095, lng: 110.422773, url: "https://livepantau.semarangkota.go.id/89810d94-3507-49e5-b941-056825f2936d/index.m3u8" },
+            { name: "Counting Exit Srondol", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -7.060908, lng: 110.413845, url: "https://livepantau.semarangkota.go.id/ff9520de-5ece-4822-b1ab-9a5bcca8e948/index.m3u8" },
+            { name: "Counting KIW", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.980713, lng: 110.334444, url: "https://livepantau.semarangkota.go.id/d4331eb0-1882-4510-9059-223af2133205/index.m3u8" },
+            { name: "Sam Poo Kong ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.994835, lng: 110.399249, url: "https://livepantau.semarangkota.go.id/482d6c7e-f71f-450f-87bd-6e8ca13571f9/index.m3u8" },
+            { name: "Simpang Paragon", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.977595, lng: 110.416486, url: "https://livepantau.semarangkota.go.id/eb734347-515d-49d7-889a-af7192672cb6/index.m3u8" },
+            { name: "Gajah ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.999811, lng: 110.444991, url: "https://livepantau.semarangkota.go.id/b68f8da3-c8a9-4f39-a3a3-293571d409ba/index.m3u8" },
+            { name: "RUAS KERAPYAK", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.987600, lng: 110.368767, url: "https://livepantau.semarangkota.go.id/721ecde4-006d-44a5-85db-0f831a82d106/index.m3u8" },
+            { name: "Karangayu ke timur", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.982547, lng: 110.391723, url: "https://livepantau.semarangkota.go.id/c7f6bec5-6424-42c2-a8da-73977033e253/index.m3u8" },
+            { name: "Karangayu ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.982547, lng: 110.391723, url: "https://livepantau.semarangkota.go.id/77379954-493b-40d9-87cf-39a7f8bfb49d/index.m3u8" },
+            { name: "Sam Poo Kong ke barat", owner: "DINAS PERHUBUNGAN KOTA SEMARANG", agency: "DISHUB", lat: -6.994831, lng: 110.399409, url: "https://livepantau.semarangkota.go.id/23af8322-deb5-4bd9-918a-0b16694e26a6/index.m3u8" },
+            { name: "JPO JALAN AHMAD YANI", owner: "DISKOMINFO KOTA SEMARANG", agency: "DISKOMINFO", lat: -6.990927, lng: 110.424452, url: "https://livepantau.semarangkota.go.id/65ff833c-1a6a-499d-ab84-b03de5d19ab8/index.m3u8" }
         ];
 
         // ==========================
-        // UI, DRAWER & NAVIGATION LOGIC
+        // 1. PERSISTENT SETTINGS & STATE
         // ==========================
-        const VIEWS = ['live', 'semarang', 'image'];
+        const DEFAULT_SETTINGS = {
+            baseConfidence: 0.35,
+            thresholds: { bus: 0.40, car: 0.35, motorcycle: 0.25, truck: 0.40 },
+            iouThreshold: 0.45,
+            fpsLimit: 10,
+            backend: 'webgl',
+            corsProxy: '',
+            webhookUrl: ''
+        };
+
+        let appSettings = loadFromStorage('aegis_settings_v2', DEFAULT_SETTINGS);
+        let favoriteCctvUrls = loadFromStorage('aegis_fav_cctvs', [
+            "https://livepantau.semarangkota.go.id/9cd24b30-1cdb-4578-9e5e-430805246835/index.m3u8",
+            "https://livepantau.semarangkota.go.id/0cb2c211-3639-41b9-80e5-6eb2315af128/index.m3u8"
+        ]);
+        let telemetryLogs = loadFromStorage('aegis_telemetry_logs', []);
+
+        function loadFromStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return structuredClone(fallback);
+                const parsed = JSON.parse(raw);
+                return Array.isArray(fallback) ? parsed : { ...structuredClone(fallback), ...parsed };
+            } catch {
+                return structuredClone(fallback);
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem('aegis_settings_v2', JSON.stringify(appSettings));
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function resolveStreamUrl(rawUrl) {
+            const proxy = (appSettings.corsProxy || '').trim();
+            if (!proxy) return rawUrl;
+            if (proxy.includes('=')) return proxy + encodeURIComponent(rawUrl);
+            return proxy.endsWith('/') ? proxy + rawUrl : proxy + '/' + rawUrl;
+        }
+
+        // ==========================
+        // 2. NAVIGATION & DRAWER
+        // ==========================
+        const VIEWS = ['live', 'semarang', 'image', 'telemetry', 'settings'];
 
         function openMobileDrawer() {
             document.getElementById('mobile-drawer').classList.remove('-translate-x-full');
@@ -528,13 +938,23 @@
 
             closeMobileDrawer();
             document.getElementById('main-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (viewName === 'semarang' && semarangDisplayMode === 'map') {
+                initOrRefreshSemarangMap();
+            }
+            if (viewName === 'telemetry') {
+                renderTelemetryView();
+            }
         }
 
         // ==========================
-        // PANTAU CCTV SEMARANG LOGIC
+        // 3. PANTAU CCTV SEMARANG (GRID, MAP, FAVORITES)
         // ==========================
         let currentCctvFilter = 'ALL';
+        let semarangDisplayMode = 'grid';
         let previewHls = null;
+        let semarangMap = null;
+        let semarangMarkersLayer = null;
 
         function getAgencyBadgeClass(agency) {
             if (agency === 'DISKOMINFO') return 'bg-secondary/15 text-secondary border-secondary/30';
@@ -542,66 +962,168 @@
             return 'bg-primary/15 text-primary border-primary/30';
         }
 
-        function setCctvFilter(agency, btnEl) {
-            currentCctvFilter = agency;
-            document.querySelectorAll('#cctv-filter-buttons button').forEach(btn => {
-                btn.classList.remove('filter-active');
-                btn.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
-            });
-            btnEl.classList.add('filter-active');
-            btnEl.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
-            renderCctvList();
-        }
-
-        function renderCctvList() {
+        function getFilteredCctvs() {
             const query = (document.getElementById('cctv-search-input').value || '').toLowerCase().trim();
-            const grid = document.getElementById('cctv-list-grid');
-            const counter = document.getElementById('cctv-counter-badge');
-
-            const filtered = SEMARANG_CCTVS.filter(cam => {
-                const matchAgency = currentCctvFilter === 'ALL' || cam.agency === currentCctvFilter;
+            const list = SEMARANG_CCTVS.filter(cam => {
+                const isFav = favoriteCctvUrls.includes(cam.url);
+                const matchAgency = currentCctvFilter === 'ALL'
+                    ? true
+                    : currentCctvFilter === 'FAV'
+                        ? isFav
+                        : cam.agency === currentCctvFilter;
                 const matchQuery = !query || cam.name.toLowerCase().includes(query) || cam.owner.toLowerCase().includes(query);
                 return matchAgency && matchQuery;
             });
 
-            counter.innerText = `Menampilkan ${filtered.length} dari ${SEMARANG_CCTVS.length} CCTV`;
+            // Urutkan favorit di atas
+            return list.sort((a, b) => {
+                const fa = favoriteCctvUrls.includes(a.url) ? 1 : 0;
+                const fb = favoriteCctvUrls.includes(b.url) ? 1 : 0;
+                return fb - fa;
+            });
+        }
+
+        function toggleFavoriteCctv(idx) {
+            const cam = SEMARANG_CCTVS[idx];
+            if (!cam) return;
+            const pos = favoriteCctvUrls.indexOf(cam.url);
+            if (pos >= 0) {
+                favoriteCctvUrls.splice(pos, 1);
+                showToast(`Dihapus dari favorit: ${cam.name}`);
+            } else {
+                favoriteCctvUrls.push(cam.url);
+                showToast(`Ditambahkan ke favorit: ${cam.name}`);
+            }
+            localStorage.setItem('aegis_fav_cctvs', JSON.stringify(favoriteCctvUrls));
+            renderCctvList();
+            if (semarangDisplayMode === 'map') updateSemarangMapMarkers();
+        }
+
+        function setCctvFilter(agency, btnEl) {
+            currentCctvFilter = agency;
+            document.querySelectorAll('#cctv-filter-buttons button').forEach(btn => {
+                btn.classList.remove('filter-active');
+                btn.classList.add('bg-surface-container-lowest');
+            });
+            btnEl.classList.add('filter-active');
+            btnEl.classList.remove('bg-surface-container-lowest');
+            renderCctvList();
+            if (semarangDisplayMode === 'map') updateSemarangMapMarkers();
+        }
+
+        function setSemarangDisplayMode(mode) {
+            semarangDisplayMode = mode;
+            const gridEl = document.getElementById('cctv-list-grid');
+            const mapEl = document.getElementById('cctv-map-container');
+            const btnGrid = document.getElementById('btn-mode-grid');
+            const btnMap = document.getElementById('btn-mode-map');
+
+            gridEl.classList.toggle('hidden', mode !== 'grid');
+            mapEl.classList.toggle('hidden', mode !== 'map');
+
+            btnGrid.classList.toggle('filter-active', mode === 'grid');
+            btnGrid.classList.toggle('text-on-surface-variant', mode !== 'grid');
+            btnMap.classList.toggle('filter-active', mode === 'map');
+            btnMap.classList.toggle('text-on-surface-variant', mode !== 'map');
+
+            if (mode === 'map') initOrRefreshSemarangMap();
+        }
+
+        function initOrRefreshSemarangMap() {
+            if (!semarangMap) {
+                semarangMap = L.map('semarang-map').setView([-6.9932, 110.4203], 12);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    maxZoom: 19
+                }).addTo(semarangMap);
+                semarangMarkersLayer = L.layerGroup().addTo(semarangMap);
+            }
+            updateSemarangMapMarkers();
+            setTimeout(() => semarangMap.invalidateSize(), 150);
+        }
+
+        function updateSemarangMapMarkers() {
+            if (!semarangMarkersLayer) return;
+            semarangMarkersLayer.clearLayers();
+            const filtered = getFilteredCctvs();
+
+            filtered.forEach(cam => {
+                const idx = SEMARANG_CCTVS.indexOf(cam);
+                const isFav = favoriteCctvUrls.includes(cam.url);
+                const color = isFav ? '#fbbf24' : (cam.agency === 'DISKOMINFO' ? '#4edea3' : cam.agency === 'DPU' ? '#f59e0b' : '#38bdf8');
+
+                const marker = L.circleMarker([cam.lat, cam.lng], {
+                    radius: isFav ? 8 : 6,
+                    color: '#0b1326',
+                    weight: 2,
+                    fillColor: color,
+                    fillOpacity: 0.92
+                });
+
+                marker.bindPopup(`
+                    <div style="min-width:200px">
+                        <div style="font-weight:700;font-size:13px;margin-bottom:2px;color:#8ed5ff">${cam.name}</div>
+                        <div style="font-size:10px;color:#bdc8d1;margin-bottom:8px">${cam.owner}</div>
+                        <div style="display:flex;gap:6px">
+                            <button onclick="selectCctvForAI(${idx})" style="flex:1;background:#38bdf8;color:#004965;font-weight:700;border:none;border-radius:6px;padding:6px 8px;font-size:11px;cursor:pointer">Deteksi AI</button>
+                            <button onclick="openPreviewModal(${idx})" style="background:#060e20;color:#dae2fd;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 8px;font-size:11px;cursor:pointer">Preview</button>
+                        </div>
+                    </div>
+                `);
+                marker.addTo(semarangMarkersLayer);
+            });
+        }
+
+        function renderCctvList() {
+            const filtered = getFilteredCctvs();
+            const grid = document.getElementById('cctv-list-grid');
+            document.getElementById('cctv-counter-badge').innerText = `${filtered.length} / ${SEMARANG_CCTVS.length} CCTV`;
+            document.getElementById('fav-count-pill').innerText = favoriteCctvUrls.length;
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full glass-panel rounded-xl p-8 sm:p-10 text-center">
+                    <div class="col-span-full glass-panel rounded-xl p-8 text-center">
                         <span class="material-symbols-outlined text-4xl text-outline mb-2">videocam_off</span>
-                        <p class="font-mono text-xs sm:text-sm text-on-surface-variant">Tidak ada kamera CCTV yang cocok dengan pencarian "${query}".</p>
+                        <p class="font-mono text-xs sm:text-sm text-on-surface-variant">Tidak ada kamera CCTV yang cocok.</p>
                     </div>`;
                 return;
             }
 
-            grid.innerHTML = filtered.map((cam) => {
+            grid.innerHTML = filtered.map(cam => {
                 const idx = SEMARANG_CCTVS.indexOf(cam);
+                const isFav = favoriteCctvUrls.includes(cam.url);
+                const isCounting = cam.name.toLowerCase().includes('counting');
+
                 return `
-                    <div class="glass-panel rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 hover:border-primary/40 transition-all group">
+                    <div class="glass-panel rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 hover:border-primary/40 transition-all group ${isFav ? 'border-amber-400/30' : ''}">
                         <div class="min-w-0">
                             <div class="flex items-start justify-between gap-2 mb-1.5">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+                                    <button onclick="toggleFavoriteCctv(${idx})" class="shrink-0 transition-transform active:scale-90 ${isFav ? 'text-amber-300' : 'text-outline hover:text-amber-300'}" title="Favorit">
+                                        <span class="material-symbols-outlined text-[18px]">${isFav ? 'star' : 'star_border'}</span>
+                                    </button>
                                     <h3 class="font-bold text-sm sm:text-base text-on-surface truncate group-hover:text-primary transition-colors" title="${cam.name}">${cam.name}</h3>
                                 </div>
-                                <span class="font-mono text-[9px] sm:text-[10px] px-2 py-0.5 rounded border shrink-0 ${getAgencyBadgeClass(cam.agency)}">${cam.agency}</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    ${isCounting ? '<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">REC</span>' : ''}
+                                    <span class="font-mono text-[9px] sm:text-[10px] px-2 py-0.5 rounded border ${getAgencyBadgeClass(cam.agency)}">${cam.agency}</span>
+                                </div>
                             </div>
                             <p class="text-[11px] sm:text-xs text-on-surface-variant truncate mb-2">${cam.owner}</p>
                             <div class="flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] text-outline">
                                 <span class="material-symbols-outlined text-[14px] text-primary/70">location_on</span>
-                                <span class="truncate">${cam.lat}, ${cam.lng}</span>
+                                <span class="truncate">${cam.lat.toFixed(5)}, ${cam.lng.toFixed(5)}</span>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 sm:gap-2 pt-3 border-t border-white/5">
                             <button onclick="selectCctvForAI(${idx})"
-                                class="flex-1 bg-primary-container text-on-primary-container font-bold font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 sm:px-3 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap">
+                                class="flex-1 bg-primary-container text-on-primary-container font-bold font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 rounded-lg hover:brightness-110 transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">play_arrow</span>
                                 Deteksi AI
                             </button>
                             <button onclick="openPreviewModal(${idx})"
-                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface border border-white/10 font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 sm:px-3 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap" title="Preview Stream">
+                                class="bg-surface-container-lowest hover:bg-white/10 text-on-surface border border-white/10 font-mono text-[11px] sm:text-xs py-2.5 sm:py-2 px-2.5 rounded-lg transition-all active:scale-95 flex items-center justify-center gap-1 whitespace-nowrap">
                                 <span class="material-symbols-outlined text-[16px]">visibility</span>
                                 Preview
                             </button>
@@ -615,13 +1137,15 @@
             }).join('');
         }
 
+        let currentCameraName = 'CUSTOM STREAM';
+
         function selectCctvForAI(idx) {
             const cam = SEMARANG_CCTVS[idx];
             if (!cam) return;
-
             closePreviewModal();
+            currentCameraName = cam.name;
             document.getElementById('stream-url-input').value = cam.url;
-            document.getElementById('active-camera-label').innerText = `LIVE HD • ${cam.name}`;
+            document.getElementById('active-camera-label').innerText = `LIVE • ${cam.name}`;
             resetLiveCounts();
             switchView('live');
             loadStream(cam.url);
@@ -630,12 +1154,12 @@
         function copyCctvUrl(idx, btnEl) {
             const cam = SEMARANG_CCTVS[idx];
             if (!cam) return;
-
             navigator.clipboard.writeText(cam.url).then(() => {
                 const icon = btnEl.querySelector('.material-symbols-outlined');
                 const original = icon.innerText;
                 icon.innerText = 'check';
                 btnEl.classList.add('text-secondary', 'border-secondary/50');
+                showToast('URL stream .m3u8 disalin');
                 setTimeout(() => {
                     icon.innerText = original;
                     btnEl.classList.remove('text-secondary', 'border-secondary/50');
@@ -661,26 +1185,22 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
-            if (previewHls) {
-                previewHls.destroy();
-                previewHls = null;
-            }
+            if (previewHls) { previewHls.destroy(); previewHls = null; }
+            const targetUrl = resolveStreamUrl(cam.url);
 
             if (Hls.isSupported()) {
                 previewHls = new Hls({ lowLatencyMode: true });
-                previewHls.loadSource(cam.url);
+                previewHls.loadSource(targetUrl);
                 previewHls.attachMedia(previewVideo);
-                previewHls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    previewVideo.play().catch(() => {});
-                });
-                previewHls.on(Hls.Events.ERROR, (event, data) => {
+                previewHls.on(Hls.Events.MANIFEST_PARSED, () => previewVideo.play().catch(() => {}));
+                previewHls.on(Hls.Events.ERROR, (_, data) => {
                     if (data.fatal) {
                         statusEl.classList.remove('hidden');
                         statusEl.innerText = 'Gagal memuat stream (kamera mungkin sedang offline).';
                     }
                 });
             } else if (previewVideo.canPlayType('application/vnd.apple.mpegurl')) {
-                previewVideo.src = cam.url;
+                previewVideo.src = targetUrl;
                 previewVideo.play().catch(() => {});
             }
 
@@ -690,110 +1210,400 @@
         function closePreviewModal() {
             const modal = document.getElementById('preview-modal');
             const previewVideo = document.getElementById('preview-modal-video');
-
-            if (previewHls) {
-                previewHls.destroy();
-                previewHls = null;
-            }
+            if (previewHls) { previewHls.destroy(); previewHls = null; }
             previewVideo.pause();
             previewVideo.removeAttribute('src');
             previewVideo.load();
-
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        document.getElementById('cctv-search-input').addEventListener('input', renderCctvList);
-        document.getElementById('preview-modal').addEventListener('click', (e) => {
+        document.getElementById('cctv-search-input').addEventListener('input', () => {
+            renderCctvList();
+            if (semarangDisplayMode === 'map') updateSemarangMapMarkers();
+        });
+        document.getElementById('preview-modal').addEventListener('click', e => {
             if (e.target.id === 'preview-modal') closePreviewModal();
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closePreviewModal();
-                closeMobileDrawer();
-            }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closePreviewModal(); closeMobileDrawer(); }
         });
 
         // ==========================
-        // AI CORE LOGIC (YOLOv8)
+        // 4. AI CORE (YOLOv8 + GPU NMS + LETTERBOX)
         // ==========================
         let model = undefined;
-        const MODEL_PATH = 'best_web_model/model.json'; 
-        const LABELS = ['bus', 'car', 'motorcycle', 'truck']; 
+        const MODEL_PATH = 'best_web_model/model.json';
+        const LABELS = ['bus', 'car', 'motorcycle', 'truck'];
+        const NET_SIZE = 640;
+
         const statusBadge = document.getElementById('status-ai');
+        const prepCanvas = document.createElement('canvas');
+        prepCanvas.width = NET_SIZE;
+        prepCanvas.height = NET_SIZE;
+        const prepCtx = prepCanvas.getContext('2d');
 
         async function initAI() {
             try {
-                model = await tf.loadGraphModel(MODEL_PATH);
-                const dummy = tf.zeros([1, 640, 640, 3]);
-                model.execute(dummy);
-                tf.dispose(dummy);
+                try {
+                    await tf.setBackend(appSettings.backend || 'webgl');
+                } catch {
+                    await tf.setBackend('cpu');
+                }
+                await tf.ready();
 
-                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-secondary animate-pulse shadow-[0_0_8px_theme('colors.secondary')] shrink-0"></span>
-                                         <span class="font-mono text-[10px] sm:text-xs text-primary tracking-wider whitespace-nowrap">YOLOv8 ACTIVE</span>`;
+                model = await tf.loadGraphModel(MODEL_PATH);
+                const dummy = tf.zeros([1, NET_SIZE, NET_SIZE, 3]);
+                const warm = model.execute(dummy);
+                tf.dispose([dummy, warm]);
+
+                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-secondary animate-pulse shrink-0"></span>
+                                         <span class="font-mono text-[10px] sm:text-xs text-primary tracking-wider whitespace-nowrap">YOLOv8 (${tf.getBackend().toUpperCase()})</span>`;
             } catch (e) {
-                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shadow-[0_0_8px_theme('colors.error')] shrink-0"></span>
+                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error animate-pulse shrink-0"></span>
                                          <span class="font-mono text-[10px] sm:text-xs text-error tracking-wider whitespace-nowrap">MODEL ERROR</span>`;
                 console.error("Gagal memuat model:", e);
             }
         }
-        
-        function processOutput(output, threshold) {
-            let boxes = [];
-            for (let i = 0; i < output[0].length; i++) {
-                let classScores = [];
-                for(let c = 4; c < output.length; c++) classScores.push(output[c][i]);
-                const maxScore = Math.max(...classScores);
-                if (maxScore > threshold) {
-                    const classId = classScores.indexOf(maxScore);
-                    const [cx, cy, w, h] = [output[0][i], output[1][i], output[2][i], output[3][i]];
-                    boxes.push({ bbox: [cx - w/2, cy - h/2, w, h], class: LABELS[classId], score: maxScore });
-                }
+
+        function prepareLetterbox(sourceEl, srcW, srcH) {
+            const scale = Math.min(NET_SIZE / srcW, NET_SIZE / srcH);
+            const newW = Math.round(srcW * scale);
+            const newH = Math.round(srcH * scale);
+            const padX = (NET_SIZE - newW) / 2;
+            const padY = (NET_SIZE - newH) / 2;
+
+            prepCtx.fillStyle = 'rgb(114, 114, 114)';
+            prepCtx.fillRect(0, 0, NET_SIZE, NET_SIZE);
+            prepCtx.drawImage(sourceEl, padX, padY, newW, newH);
+            return { scale, padX, padY };
+        }
+
+        async function runYoloInference(sourceEl, srcW, srcH, overrideMinScore = null) {
+            const meta = prepareLetterbox(sourceEl, srcW, srcH);
+            const minClassTh = overrideMinScore ?? Math.min(...Object.values(appSettings.thresholds));
+
+            const [boxesTensor, scoresTensor, classesTensor] = tf.tidy(() => {
+                const input = tf.browser.fromPixels(prepCanvas).toFloat().div(255.0).expandDims(0);
+                const res = model.execute(input);
+                const transposed = res.transpose([0, 2, 1]).squeeze([0]);
+
+                const cx = transposed.slice([0, 0], [-1, 1]);
+                const cy = transposed.slice([0, 1], [-1, 1]);
+                const w  = transposed.slice([0, 2], [-1, 1]);
+                const h  = transposed.slice([0, 3], [-1, 1]);
+
+                const x1 = tf.sub(cx, tf.div(w, 2));
+                const y1 = tf.sub(cy, tf.div(h, 2));
+                const x2 = tf.add(cx, tf.div(w, 2));
+                const y2 = tf.add(cy, tf.div(h, 2));
+
+                const boxes = tf.concat([y1, x1, y2, x2], 1);
+                const rawScores = transposed.slice([0, 4], [-1, LABELS.length]);
+                return [boxes, rawScores.max(1), rawScores.argMax(1)];
+            });
+
+            const nmsIndices = await tf.image.nonMaxSuppressionAsync(
+                boxesTensor,
+                scoresTensor,
+                100,
+                appSettings.iouThreshold,
+                minClassTh
+            );
+
+            if (nmsIndices.shape[0] === 0) {
+                tf.dispose([boxesTensor, scoresTensor, classesTensor, nmsIndices]);
+                return { detections: [], meta };
             }
-            return boxes;
+
+            const [selBoxes, selScores, selClasses] = tf.tidy(() => [
+                tf.gather(boxesTensor, nmsIndices),
+                tf.gather(scoresTensor, nmsIndices),
+                tf.gather(classesTensor, nmsIndices)
+            ]);
+
+            const [boxesData, scoresData, classesData] = await Promise.all([
+                selBoxes.data(),
+                selScores.data(),
+                selClasses.data()
+            ]);
+
+            tf.dispose([boxesTensor, scoresTensor, classesTensor, nmsIndices, selBoxes, selScores, selClasses]);
+
+            const detections = [];
+            for (let i = 0; i < scoresData.length; i++) {
+                const label = LABELS[classesData[i]];
+                const score = scoresData[i];
+                const requiredScore = overrideMinScore ?? (appSettings.thresholds[label] ?? 0.35);
+                if (!label || score < requiredScore) continue;
+
+                const y1 = boxesData[i * 4];
+                const x1 = boxesData[i * 4 + 1];
+                const y2 = boxesData[i * 4 + 2];
+                const x2 = boxesData[i * 4 + 3];
+
+                const origX = (x1 - meta.padX) / meta.scale;
+                const origY = (y1 - meta.padY) / meta.scale;
+                const origW = (x2 - x1) / meta.scale;
+                const origH = (y2 - y1) / meta.scale;
+                if (origW <= 2 || origH <= 2) continue;
+
+                detections.push({ bbox: [origX, origY, origW, origH], class: label, score });
+            }
+
+            return { detections, meta };
+        }
+
+        function calcIoU(a, b) {
+            const x1 = Math.max(a[0], b[0]);
+            const y1 = Math.max(a[1], b[1]);
+            const x2 = Math.min(a[0] + a[2], b[0] + b[2]);
+            const y2 = Math.min(a[1] + a[3], b[1] + b[3]);
+            const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+            const union = (a[2] * a[3]) + (b[2] * b[3]) - inter;
+            return union > 0 ? inter / union : 0;
         }
 
         // ==========================
-        // 1. LIVE STREAM LOGIC
+        // 5. LIVE STREAM, AUTO-RECONNECT, 2-WAY LINE & ROI
         // ==========================
         const video = document.getElementById('video');
         const overlay = document.getElementById('overlay');
         const ctx = overlay.getContext('2d');
         const urlInput = document.getElementById('stream-url-input');
         const loadBtn = document.getElementById('load-btn');
+        const fpsBadge = document.getElementById('fps-badge');
+
         let totalCounts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
+        let dirCounts = { in: 0, out: 0 };
+        let currentDensityStatus = 'STANDBY';
         let trackedObjects = [];
+        let nextTrackId = 1;
+
         let hlsInstance = null;
+        let hlsRetryCount = 0;
         let isDetectionLoopActive = false;
+        let isAiPaused = false;
+        let lastInferenceTime = 0;
+        let lastFrameTick = performance.now();
+
+        // Normalized 2-point counting line (0..1 relative to video frame)
+        let lineP1 = { x: 0.05, y: 0.60 };
+        let lineP2 = { x: 0.95, y: 0.60 };
+        let isEditingLine = false;
+        let draggingPoint = null;
+
+        // Normalized ROI box
+        let roiEnabled = false;
+        let roiBox = { top: 0.15, bottom: 0.95, left: 0.05, right: 0.95 };
+
+        function setStreamStatusPill(state, text) {
+            const el = document.getElementById('stream-status-pill');
+            const dotColors = {
+                idle: 'bg-outline',
+                connecting: 'bg-amber-400 animate-pulse',
+                live: 'bg-secondary animate-pulse',
+                error: 'bg-error'
+            };
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColors[state] || 'bg-outline'}"></span><span>${text}</span>`;
+        }
+
+        function toggleAiPause() {
+            isAiPaused = !isAiPaused;
+            document.getElementById('pause-ai-icon').innerText = isAiPaused ? 'play_arrow' : 'pause';
+            document.getElementById('pause-ai-text').innerText = isAiPaused ? 'Resume AI' : 'Pause AI';
+            if (isAiPaused) {
+                fpsBadge.innerText = 'AI PAUSED';
+                showToast('Deteksi AI dijeda (video tetap berjalan)');
+            } else {
+                showToast('Deteksi AI dilanjutkan');
+            }
+        }
+
+        function toggleEditLineMode() {
+            isEditingLine = !isEditingLine;
+            const btn = document.getElementById('btn-edit-line');
+            const hint = document.getElementById('edit-line-hint');
+            overlay.classList.toggle('pointer-events-none', !isEditingLine);
+            overlay.classList.toggle('cursor-crosshair', isEditingLine);
+            btn.classList.toggle('filter-active', isEditingLine);
+            hint.classList.toggle('hidden', !isEditingLine);
+            if (!video.paused) drawStaticGuidesIfPaused();
+        }
+
+        function resetCountingLine() {
+            lineP1 = { x: 0.05, y: 0.60 };
+            lineP2 = { x: 0.95, y: 0.60 };
+            document.getElementById('line-y-slider').value = 60;
+            document.getElementById('line-y-value').innerText = '60%';
+            document.getElementById('line-tilt-slider').value = 0;
+            document.getElementById('line-tilt-value').innerText = '0°';
+            drawStaticGuidesIfPaused();
+        }
+
+        function applyLineSliders() {
+            const centerY = parseInt(document.getElementById('line-y-slider').value, 10) / 100;
+            const tiltDeg = parseInt(document.getElementById('line-tilt-slider').value, 10);
+            document.getElementById('line-y-value').innerText = `${Math.round(centerY * 100)}%`;
+            document.getElementById('line-tilt-value').innerText = `${tiltDeg}°`;
+
+            const dy = Math.tan((tiltDeg * Math.PI) / 180) * 0.45;
+            lineP1 = { x: 0.05, y: Math.min(0.95, Math.max(0.05, centerY - dy)) };
+            lineP2 = { x: 0.95, y: Math.min(0.95, Math.max(0.05, centerY + dy)) };
+            drawStaticGuidesIfPaused();
+        }
+
+        document.getElementById('line-y-slider').addEventListener('input', applyLineSliders);
+        document.getElementById('line-tilt-slider').addEventListener('input', applyLineSliders);
+
+        function toggleRoiZone() {
+            roiEnabled = !roiEnabled;
+            const btn = document.getElementById('btn-toggle-roi');
+            const controls = document.getElementById('roi-controls');
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">crop_free</span> ROI: ${roiEnabled ? 'ON' : 'OFF'}`;
+            btn.classList.toggle('filter-active', roiEnabled);
+            controls.classList.toggle('hidden', !roiEnabled);
+            drawStaticGuidesIfPaused();
+        }
+
+        function updateRoi(edge, val) {
+            roiBox[edge] = parseInt(val, 10) / 100;
+            document.getElementById(`roi-${edge}-val`).innerText = `${val}%`;
+            drawStaticGuidesIfPaused();
+        }
+
+        // Interactive Dragging for Line Endpoints P1 & P2 (Mouse + Touch)
+        function getVideoDisplayMetrics() {
+            const cw = overlay.width || video.clientWidth || 1;
+            const ch = overlay.height || video.clientHeight || 1;
+            const vw = video.videoWidth || cw;
+            const vh = video.videoHeight || ch;
+            const scale = Math.min(cw / vw, ch / vh);
+            const padX = (cw - vw * scale) / 2;
+            const padY = (ch - vh * scale) / 2;
+            return { cw, ch, vw, vh, scale, padX, padY };
+        }
+
+        function getPointerNormPos(evt) {
+            const rect = overlay.getBoundingClientRect();
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            const px = clientX - rect.left;
+            const py = clientY - rect.top;
+            const m = getVideoDisplayMetrics();
+            const nx = Math.min(0.98, Math.max(0.02, (px - m.padX) / (m.vw * m.scale)));
+            const ny = Math.min(0.98, Math.max(0.02, (py - m.padY) / (m.vh * m.scale)));
+            return { px, py, nx, ny };
+        }
+
+        function handleLineDragStart(evt) {
+            if (!isEditingLine) return;
+            evt.preventDefault();
+            const pos = getPointerNormPos(evt);
+            const m = getVideoDisplayMetrics();
+            const p1x = m.padX + lineP1.x * m.vw * m.scale;
+            const p1y = m.padY + lineP1.y * m.vh * m.scale;
+            const p2x = m.padX + lineP2.x * m.vw * m.scale;
+            const p2y = m.padY + lineP2.y * m.vh * m.scale;
+
+            const d1 = Math.hypot(pos.px - p1x, pos.py - p1y);
+            const d2 = Math.hypot(pos.px - p2x, pos.py - p2y);
+            draggingPoint = d1 <= d2 ? 'p1' : 'p2';
+            if (draggingPoint === 'p1') lineP1 = { x: pos.nx, y: pos.ny };
+            else lineP2 = { x: pos.nx, y: pos.ny };
+            drawStaticGuidesIfPaused();
+        }
+
+        function handleLineDragMove(evt) {
+            if (!isEditingLine || !draggingPoint) return;
+            evt.preventDefault();
+            const pos = getPointerNormPos(evt);
+            if (draggingPoint === 'p1') lineP1 = { x: pos.nx, y: pos.ny };
+            else lineP2 = { x: pos.nx, y: pos.ny };
+            drawStaticGuidesIfPaused();
+        }
+
+        function handleLineDragEnd() { draggingPoint = null; }
+
+        overlay.addEventListener('mousedown', handleLineDragStart);
+        window.addEventListener('mousemove', handleLineDragMove);
+        window.addEventListener('mouseup', handleLineDragEnd);
+        overlay.addEventListener('touchstart', handleLineDragStart, { passive: false });
+        overlay.addEventListener('touchmove', handleLineDragMove, { passive: false });
+        window.addEventListener('touchend', handleLineDragEnd);
+
+        function drawStaticGuidesIfPaused() {
+            if (isAiPaused || video.paused || !model) {
+                overlay.width = video.clientWidth;
+                overlay.height = video.clientHeight;
+                ctx.clearRect(0, 0, overlay.width, overlay.height);
+                const m = getVideoDisplayMetrics();
+                drawRoiAndLine(m, overlay.width < 480);
+            }
+        }
 
         function resetLiveCounts() {
             totalCounts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
+            dirCounts = { in: 0, out: 0 };
             trackedObjects = [];
+            nextTrackId = 1;
             updateLiveUI();
         }
 
         function startDetectionLoop() {
             if (!isDetectionLoopActive) {
                 isDetectionLoopActive = true;
+                lastFrameTick = performance.now();
                 detectFrame();
             }
         }
 
-        function loadStream(url) {
-            if (!url) { alert("Silakan masukkan URL terlebih dahulu!"); return; }
-            if (hlsInstance) hlsInstance.destroy();
+        function loadStream(rawUrl) {
+            if (!rawUrl) { showToast('Silakan masukkan URL stream terlebih dahulu'); return; }
+            if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+            hlsRetryCount = 0;
+
+            const targetUrl = resolveStreamUrl(rawUrl);
+            setStreamStatusPill('connecting', 'CONNECTING...');
+            document.getElementById('video-placeholder-msg').innerText = 'Menghubungkan ke stream HLS...';
 
             if (Hls.isSupported()) {
-                hlsInstance = new Hls({ lowLatencyMode: true });
-                hlsInstance.loadSource(url);
+                hlsInstance = new Hls({
+                    lowLatencyMode: true,
+                    enableWorker: true,
+                    backBufferLength: 30,
+                    maxBufferLength: 15
+                });
+                hlsInstance.loadSource(targetUrl);
                 hlsInstance.attachMedia(video);
+
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                    hlsRetryCount = 0;
+                    setStreamStatusPill('live', 'STREAM LIVE');
                     video.play().catch(() => {});
                     startDetectionLoop();
                 });
+
+                hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+                    if (!data.fatal) return;
+                    if (data.type === Hls.ErrorTypes.NETWORK_ERROR && hlsRetryCount < 5) {
+                        hlsRetryCount++;
+                        setStreamStatusPill('connecting', `RECONNECT (${hlsRetryCount}/5)...`);
+                        setTimeout(() => hlsInstance && hlsInstance.startLoad(), 1500);
+                    } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                        setStreamStatusPill('connecting', 'RECOVERING...');
+                        hlsInstance.recoverMediaError();
+                    } else {
+                        setStreamStatusPill('error', 'STREAM OFFLINE');
+                        document.getElementById('video-placeholder-msg').innerText = 'Stream gagal dimuat / offline. Cek kamera lain atau CORS Proxy.';
+                        hlsInstance.destroy();
+                        hlsInstance = null;
+                    }
+                });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = url;
+                video.src = targetUrl;
                 video.addEventListener('loadedmetadata', () => {
+                    setStreamStatusPill('live', 'STREAM LIVE');
                     video.play().catch(() => {});
                     startDetectionLoop();
                 }, { once: true });
@@ -801,83 +1611,560 @@
         }
 
         loadBtn.addEventListener('click', () => {
-            document.getElementById('active-camera-label').innerText = 'LIVE HD • CUSTOM STREAM';
+            currentCameraName = 'CUSTOM STREAM';
+            document.getElementById('active-camera-label').innerText = 'LIVE • CUSTOM STREAM';
+            resetLiveCounts();
             loadStream(urlInput.value.trim());
         });
 
-        async function detectFrame() {
-            if (model && video.readyState >= 2 && !video.paused && !document.getElementById('view-live').classList.contains('hidden')) {
-                try {
-                    const [mWidth, mHeight] = [640, 640];
-                    const predictions = await tf.tidy(() => {
-                        const img = tf.browser.fromPixels(video).resizeNearestNeighbor([mWidth, mHeight]).toFloat().div(255.0).expandDims(0);
-                        const result = model.execute(img);
-                        return processOutput(result.arraySync()[0], 0.30);
-                    });
-                    renderAndCount(predictions);
-                } catch (err) {
-                    console.warn("Frame deteksi dilewati:", err.message);
-                }
+        // 2D Segment Intersection & Signed Side for 2-Way Counting
+        function pointSide(ax, ay, bx, by, px, py) {
+            return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+        }
+
+        function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+            const d1 = pointSide(cx, cy, dx, dy, ax, ay);
+            const d2 = pointSide(cx, cy, dx, dy, bx, by);
+            const d3 = pointSide(ax, ay, bx, by, cx, cy);
+            const d4 = pointSide(ax, ay, bx, by, dx, dy);
+            if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+            return false;
+        }
+
+        function drawRoiAndLine(m, isSmall) {
+            // ROI Box
+            if (roiEnabled) {
+                const rx = m.padX + roiBox.left * m.vw * m.scale;
+                const ry = m.padY + roiBox.top * m.vh * m.scale;
+                const rw = (roiBox.right - roiBox.left) * m.vw * m.scale;
+                const rh = (roiBox.bottom - roiBox.top) * m.vh * m.scale;
+
+                ctx.save();
+                ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.strokeRect(rx, ry, rw, rh);
+                ctx.fillStyle = "rgba(251, 191, 36, 0.06)";
+                ctx.fillRect(rx, ry, rw, rh);
+                ctx.fillStyle = "rgba(251, 191, 36, 0.95)";
+                ctx.font = isSmall ? "bold 9px JetBrains Mono" : "bold 11px JetBrains Mono";
+                ctx.fillText("ACTIVE ROI ZONE", rx + 6, ry + 14);
+                ctx.restore();
             }
+
+            // 2-Point Counting Line
+            const x1 = m.padX + lineP1.x * m.vw * m.scale;
+            const y1 = m.padY + lineP1.y * m.vh * m.scale;
+            const x2 = m.padX + lineP2.x * m.vw * m.scale;
+            const y2 = m.padY + lineP2.y * m.vh * m.scale;
+
+            ctx.strokeStyle = isEditingLine ? "#fbbf24" : "#38bdf8";
+            ctx.lineWidth = isSmall ? 2.5 : 3.5;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Draw endpoints when editing
+            if (isEditingLine) {
+                [{ x: x1, y: y1, label: 'P1' }, { x: x2, y: y2, label: 'P2' }].forEach(pt => {
+                    ctx.fillStyle = "#fbbf24";
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, isSmall ? 9 : 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#060e20";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.fillStyle = "#060e20";
+                    ctx.font = "bold 9px JetBrains Mono";
+                    ctx.fillText(pt.label, pt.x - 6, pt.y + 3);
+                });
+            } else {
+                ctx.fillStyle = "rgba(56, 189, 248, 0.95)";
+                ctx.font = isSmall ? "bold 9px JetBrains Mono" : "bold 11px JetBrains Mono";
+                ctx.fillText("2-WAY COUNTING LINE", Math.min(x1, x2) + 6, Math.min(y1, y2) - 6);
+            }
+        }
+
+        async function detectFrame() {
+            const isVisible = !document.getElementById('view-live').classList.contains('hidden');
+            const now = performance.now();
+            const minInterval = appSettings.fpsLimit > 0 ? (1000 / appSettings.fpsLimit) : 0;
+
+            if (model && isVisible && !isAiPaused && video.readyState >= 2 && !video.paused && video.videoWidth > 0) {
+                if (now - lastInferenceTime >= minInterval) {
+                    lastInferenceTime = now;
+                    try {
+                        const { detections } = await runYoloInference(video, video.videoWidth, video.videoHeight);
+                        renderAndCount(detections);
+
+                        const dt = performance.now() - lastFrameTick;
+                        lastFrameTick = now;
+                        const fps = Math.max(1, Math.round(1000 / Math.max(dt, 16)));
+                        fpsBadge.innerText = `${fps} FPS`;
+                    } catch (err) {
+                        if (String(err.message).toLowerCase().includes('tainted')) {
+                            fpsBadge.innerText = 'CORS BLOCK';
+                            setStreamStatusPill('error', 'CORS BLOCKED');
+                        }
+                    }
+                }
+            } else if (isVisible && isAiPaused && video.videoWidth > 0) {
+                drawStaticGuidesIfPaused();
+            }
+
             requestAnimationFrame(detectFrame);
         }
 
-        function renderAndCount(preds) {
+        function renderAndCount(rawDetections) {
             overlay.width = video.clientWidth;
             overlay.height = video.clientHeight;
             ctx.clearRect(0, 0, overlay.width, overlay.height);
 
+            const m = getVideoDisplayMetrics();
             const isSmall = overlay.width < 480;
-            const lineY = overlay.height * 0.6; 
-            const detectorRange = isSmall ? 45 : 80; 
 
-            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = isSmall ? 2.5 : 4;
-            ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(overlay.width, lineY); ctx.stroke();
+            // Filter ROI if enabled
+            const detections = roiEnabled
+                ? rawDetections.filter(d => {
+                    const cxNorm = (d.bbox[0] + d.bbox[2] / 2) / m.vw;
+                    const cyNorm = (d.bbox[1] + d.bbox[3] / 2) / m.vh;
+                    return cxNorm >= roiBox.left && cxNorm <= roiBox.right && cyNorm >= roiBox.top && cyNorm <= roiBox.bottom;
+                })
+                : rawDetections;
 
-            const scaleX = overlay.width / 640;
-            const scaleY = overlay.height / 640;
+            drawRoiAndLine(m, isSmall);
 
-            preds.forEach(p => {
-                const [x, y, w, h] = p.bbox;
-                const [rx, ry, rw, rh] = [x * scaleX, y * scaleY, w * scaleX, h * scaleY];
-                const [cX, cY] = [rx + (rw / 2), ry + (rh / 2)];
+            // Counting line in original video pixels
+            const lx1 = lineP1.x * m.vw;
+            const ly1 = lineP1.y * m.vh;
+            const lx2 = lineP2.x * m.vw;
+            const ly2 = lineP2.y * m.vh;
 
-                ctx.strokeStyle = "#10b981"; ctx.lineWidth = isSmall ? 2 : 3; ctx.strokeRect(rx, ry, rw, rh);
-                ctx.fillStyle = "#10b981"; ctx.font = isSmall ? "bold 11px Montserrat" : "bold 16px Montserrat";
-                ctx.fillText(`${p.class.toUpperCase()}`, rx, Math.max(14, ry - 6));
-                ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(cX, cY, isSmall ? 4 : 6, 0, Math.PI * 2); ctx.fill();
+            const matchedTrackIds = new Set();
 
-                if (cY > (lineY - detectorRange) && cY < (lineY + detectorRange)) {
-                    let existingObj = trackedObjects.find(old => {
-                        const distance = Math.hypot(old.x - cX, old.y - cY);
-                        return distance < (rw * 0.8) && old.label === p.class;
-                    });
+            detections.forEach(det => {
+                const [x, y, w, h] = det.bbox;
+                const cx = x + w / 2;
+                const cy = y + h / 2;
 
-                    if (existingObj) {
-                        existingObj.x = cX;
-                        existingObj.y = cY;
-                        existingObj.time = Date.now();
-                    } else {
-                        totalCounts[p.class]++;
-                        updateLiveUI();
-                        trackedObjects.push({ x: cX, y: cY, label: p.class, time: Date.now() });
+                let bestTrack = null;
+                let bestScore = -1;
+
+                for (const tr of trackedObjects) {
+                    if (matchedTrackIds.has(tr.id)) continue;
+                    const iou = calcIoU(det.bbox, tr.bbox);
+                    const dist = Math.hypot(cx - tr.cx, cy - tr.cy);
+                    const maxDist = Math.max(w, h) * 1.15;
+
+                    if (iou > 0.20 || dist < maxDist) {
+                        const matchScore = iou * 2 + (1 - Math.min(dist / maxDist, 1));
+                        if (matchScore > bestScore) {
+                            bestScore = matchScore;
+                            bestTrack = tr;
+                        }
                     }
                 }
+
+                if (bestTrack) {
+                    matchedTrackIds.add(bestTrack.id);
+                    const stepDist = Math.hypot(cx - bestTrack.cx, cy - bestTrack.cy);
+                    bestTrack.prevCx = bestTrack.cx;
+                    bestTrack.prevCy = bestTrack.cy;
+                    bestTrack.cx = cx;
+                    bestTrack.cy = cy;
+                    bestTrack.speed = (bestTrack.speed * 0.7) + (stepDist * 0.3);
+                    bestTrack.bbox = det.bbox;
+                    bestTrack.lastScore = det.score;
+                    bestTrack.missed = 0;
+                    bestTrack.hits += 1;
+
+                    bestTrack.votes[det.class] = (bestTrack.votes[det.class] || 0) + det.score;
+                    bestTrack.label = Object.keys(bestTrack.votes).reduce((a, b) =>
+                        bestTrack.votes[a] >= bestTrack.votes[b] ? a : b
+                    );
+
+                    if (!bestTrack.counted && bestTrack.hits >= 2) {
+                        const crossed = segmentsIntersect(
+                            bestTrack.prevCx, bestTrack.prevCy,
+                            bestTrack.cx, bestTrack.cy,
+                            lx1, ly1, lx2, ly2
+                        );
+                        if (crossed) {
+                            const prevSide = pointSide(lx1, ly1, lx2, ly2, bestTrack.prevCx, bestTrack.prevCy);
+                            bestTrack.counted = true;
+                            totalCounts[bestTrack.label]++;
+                            if (prevSide < 0) dirCounts.in++;
+                            else dirCounts.out++;
+                            updateLiveUI();
+                        }
+                    }
+                } else {
+                    const newTrack = {
+                        id: nextTrackId++,
+                        cx, cy,
+                        prevCx: cx, prevCy: cy,
+                        speed: 5,
+                        bbox: det.bbox,
+                        label: det.class,
+                        lastScore: det.score,
+                        votes: { [det.class]: det.score },
+                        counted: false,
+                        hits: 1,
+                        missed: 0
+                    };
+                    trackedObjects.push(newTrack);
+                    matchedTrackIds.add(newTrack.id);
+                }
             });
-            
-            trackedObjects = trackedObjects.filter(obj => Date.now() - obj.time < 500);
+
+            trackedObjects.forEach(tr => {
+                if (!matchedTrackIds.has(tr.id)) tr.missed += 1;
+            });
+            trackedObjects = trackedObjects.filter(tr => tr.missed <= 12);
+
+            // Render active boxes & compute density
+            const activeTracks = trackedObjects.filter(tr => tr.missed === 0);
+            updateDensityIndicator(activeTracks);
+
+            activeTracks.forEach(tr => {
+                const [ox, oy, ow, oh] = tr.bbox;
+                const rx = (ox * m.scale) + m.padX;
+                const ry = (oy * m.scale) + m.padY;
+                const rw = ow * m.scale;
+                const rh = oh * m.scale;
+                const cX = rx + rw / 2;
+                const cY = ry + rh / 2;
+
+                const boxColor = tr.counted ? "#10b981" : "#38bdf8";
+                ctx.strokeStyle = boxColor;
+                ctx.lineWidth = isSmall ? 2 : 2.5;
+                ctx.strokeRect(rx, ry, rw, rh);
+
+                const labelText = `#${tr.id} ${tr.label.toUpperCase()} ${Math.round(tr.lastScore * 100)}%`;
+                ctx.font = isSmall ? "bold 9px JetBrains Mono" : "bold 12px JetBrains Mono";
+                const textW = ctx.measureText(labelText).width;
+                const badgeH = isSmall ? 15 : 20;
+                const badgeY = Math.max(badgeH, ry);
+
+                ctx.fillStyle = boxColor;
+                ctx.fillRect(rx, badgeY - badgeH, textW + (isSmall ? 8 : 12), badgeH);
+
+                ctx.fillStyle = "#060e20";
+                ctx.fillText(labelText, rx + (isSmall ? 4 : 6), badgeY - (isSmall ? 4 : 6));
+
+                ctx.fillStyle = "#fbbf24";
+                ctx.beginPath();
+                ctx.arc(cX, cY, isSmall ? 3.5 : 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function updateDensityIndicator(activeTracks) {
+            const count = activeTracks.length;
+            const avgSpeed = count > 0
+                ? activeTracks.reduce((acc, t) => acc + t.speed, 0) / count
+                : 0;
+
+            document.getElementById('in-frame-count').innerText = count;
+            const badge = document.getElementById('density-badge');
+
+            let label = 'SEPI';
+            let cls = 'bg-white/10 text-on-surface-variant';
+
+            if (count >= 10 && avgSpeed < 2.8) {
+                label = 'MACET';
+                cls = 'bg-red-500/20 text-red-300 border border-red-400/40';
+            } else if (count >= 7) {
+                label = 'PADAT';
+                cls = 'bg-amber-500/20 text-amber-300 border border-amber-400/40';
+            } else if (count >= 3) {
+                label = 'RAMAI LANCAR';
+                cls = 'bg-sky-500/20 text-sky-300 border border-sky-400/40';
+            } else if (count >= 1) {
+                label = 'LANCAR';
+                cls = 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+            }
+
+            currentDensityStatus = label;
+            badge.className = `font-bold font-mono text-xs sm:text-sm px-2.5 py-1 rounded-md ${cls}`;
+            badge.innerText = label;
         }
 
         function updateLiveUI() {
+            let sum = 0;
             Object.keys(totalCounts).forEach(key => {
+                sum += totalCounts[key];
                 const el = document.getElementById(`count-${key}`);
                 if (el) el.innerText = totalCounts[key];
             });
+            document.getElementById('count-total').innerText = sum;
+            document.getElementById('count-dir-in').innerText = dirCounts.in;
+            document.getElementById('count-dir-out').innerText = dirCounts.out;
         }
 
+        // ==========================
+        // 6. TELEMETRY, CHART.JS & EXPORT
+        // ==========================
+        let telemetryChart = null;
+
+        function recordTelemetrySnapshot(source = 'Auto') {
+            const total = totalCounts.bus + totalCounts.car + totalCounts.motorcycle + totalCounts.truck;
+            const now = new Date();
+            const entry = {
+                timestamp: now.toISOString(),
+                timeLabel: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                camera: currentCameraName,
+                car: totalCounts.car,
+                motorcycle: totalCounts.motorcycle,
+                bus: totalCounts.bus,
+                truck: totalCounts.truck,
+                dirIn: dirCounts.in,
+                dirOut: dirCounts.out,
+                total,
+                density: currentDensityStatus,
+                source
+            };
+
+            telemetryLogs.push(entry);
+            if (telemetryLogs.length > 100) telemetryLogs.shift();
+            localStorage.setItem('aegis_telemetry_logs', JSON.stringify(telemetryLogs));
+
+            if (source === 'Manual') showToast(`Snapshot dicatat (${total} kendaraan)`);
+            if (!document.getElementById('view-telemetry').classList.contains('hidden')) {
+                renderTelemetryView();
+            }
+        }
+
+        // Auto-log telemetry setiap 30 detik saat stream berjalan
+        setInterval(() => {
+            if (!video.paused && video.readyState >= 2 && !isAiPaused) {
+                recordTelemetrySnapshot('Auto');
+            }
+        }, 30000);
+
+        function renderTelemetryView() {
+            document.getElementById('telemetry-log-count').innerText = `${telemetryLogs.length} entri tersimpan`;
+            const tbody = document.getElementById('telemetry-table-body');
+
+            if (telemetryLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center">Belum ada data telemetry. Mulai Live Stream atau klik "Catat Sekarang".</td></tr>`;
+            } else {
+                tbody.innerHTML = [...telemetryLogs].reverse().map(log => `
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-4 py-2.5 text-on-surface">${log.timeLabel}</td>
+                        <td class="px-4 py-2.5 text-primary max-w-[180px] truncate">${log.camera}</td>
+                        <td class="px-3 py-2.5 text-right">${log.car}</td>
+                        <td class="px-3 py-2.5 text-right">${log.motorcycle}</td>
+                        <td class="px-3 py-2.5 text-right">${log.bus}</td>
+                        <td class="px-3 py-2.5 text-right">${log.truck}</td>
+                        <td class="px-3 py-2.5 text-right text-secondary">${log.dirIn} / ${log.dirOut}</td>
+                        <td class="px-3 py-2.5 text-right font-bold text-on-surface">${log.total}</td>
+                        <td class="px-4 py-2.5">${log.density}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const recent = telemetryLogs.slice(-20);
+            const labels = recent.map(r => r.timeLabel);
+            const chartCtx = document.getElementById('telemetry-chart').getContext('2d');
+
+            if (telemetryChart) telemetryChart.destroy();
+            telemetryChart = new Chart(chartCtx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Total', data: recent.map(r => r.total), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.15)', fill: true, tension: 0.35 },
+                        { label: 'Motor', data: recent.map(r => r.motorcycle), borderColor: '#4edea3', tension: 0.35 },
+                        { label: 'Mobil', data: recent.map(r => r.car), borderColor: '#fbbf24', tension: 0.35 },
+                        { label: 'Bus/Truk', data: recent.map(r => r.bus + r.truck), borderColor: '#f87171', tension: 0.35 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#bdc8d1', font: { family: 'JetBrains Mono', size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#87929a', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { beginAtZero: true, ticks: { color: '#87929a', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        function exportTelemetryCSV() {
+            if (telemetryLogs.length === 0) { showToast('Belum ada data untuk diekspor'); return; }
+            const headers = ['timestamp', 'camera', 'car', 'motorcycle', 'bus', 'truck', 'dir_in', 'dir_out', 'total', 'density'];
+            const rows = telemetryLogs.map(l => [
+                l.timestamp, `"${l.camera.replace(/"/g, '""')}"`, l.car, l.motorcycle, l.bus, l.truck, l.dirIn, l.dirOut, l.total, l.density
+            ].join(','));
+            downloadBlob([headers.join(','), ...rows].join('\n'), `aegis-telemetry-${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('File CSV berhasil diunduh');
+        }
+
+        function exportTelemetryJSON() {
+            if (telemetryLogs.length === 0) { showToast('Belum ada data untuk diekspor'); return; }
+            downloadBlob(JSON.stringify(telemetryLogs, null, 2), `aegis-telemetry-${Date.now()}.json`, 'application/json');
+            showToast('File JSON berhasil diunduh');
+        }
+
+        function downloadBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        async function sendTelemetryToWebhook() {
+            const url = (appSettings.webhookUrl || '').trim();
+            if (!url) {
+                showToast('Isi Webhook / Apps Script URL dulu di menu Settings');
+                switchView('settings');
+                return;
+            }
+            const latest = telemetryLogs[telemetryLogs.length - 1] || {
+                timestamp: new Date().toISOString(),
+                camera: currentCameraName,
+                ...totalCounts,
+                dirIn: dirCounts.in,
+                dirOut: dirCounts.out,
+                total: totalCounts.bus + totalCounts.car + totalCounts.motorcycle + totalCounts.truck,
+                density: currentDensityStatus
+            };
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(latest)
+                });
+                showToast('Data berhasil dikirim ke Webhook');
+            } catch (e) {
+                showToast('Gagal mengirim ke Webhook');
+                console.error(e);
+            }
+        }
+
+        function clearTelemetryLogs() {
+            if (!confirm('Hapus seluruh riwayat log telemetry?')) return;
+            telemetryLogs = [];
+            localStorage.removeItem('aegis_telemetry_logs');
+            renderTelemetryView();
+            showToast('Log telemetry dikosongkan');
+        }
 
         // ==========================
-        // 2. IMAGE ANALYSIS LOGIC
+        // 7. SETTINGS LOGIC
+        // ==========================
+        function syncSettingsUI() {
+            const confPct = Math.round((appSettings.baseConfidence ?? appSettings.thresholds?.car ?? 0.35) * 100);
+            const confSlider = document.getElementById('conf-slider');
+            const confVal = document.getElementById('conf-value');
+            if (confSlider) confSlider.value = confPct;
+            if (confVal) confVal.innerText = `${confPct}%`;
+
+            const setConfSlider = document.getElementById('set-conf-global');
+            const setConfVal = document.getElementById('set-conf-global-val');
+            if (setConfSlider) setConfSlider.value = confPct;
+            if (setConfVal) setConfVal.innerText = `${confPct}%`;
+
+            ['car', 'motorcycle', 'bus', 'truck'].forEach(cls => {
+                const pct = Math.round((appSettings.thresholds[cls] ?? 0.35) * 100);
+                document.getElementById(`set-th-${cls}`).value = pct;
+                document.getElementById(`set-th-${cls}-val`).innerText = `${pct}%`;
+            });
+            const iouPct = Math.round((appSettings.iouThreshold ?? 0.45) * 100);
+            document.getElementById('set-iou').value = iouPct;
+            document.getElementById('set-iou-val').innerText = `${iouPct}%`;
+
+            document.getElementById('set-backend').value = appSettings.backend || 'webgl';
+            document.getElementById('set-fps-limit').value = String(appSettings.fpsLimit ?? 10);
+            document.getElementById('quick-fps-select').value = String(appSettings.fpsLimit ?? 10);
+            document.getElementById('set-cors-proxy').value = appSettings.corsProxy || '';
+            document.getElementById('set-webhook-url').value = appSettings.webhookUrl || '';
+        }
+
+        function clampThreshold(v) {
+            return Math.min(0.80, Math.max(0.15, Math.round(v * 100) / 100));
+        }
+
+        function updateGlobalConfidence(val) {
+            const base = parseInt(val, 10) / 100;
+            appSettings.baseConfidence = base;
+            appSettings.thresholds = {
+                car: clampThreshold(base),
+                motorcycle: clampThreshold(base - 0.10),
+                bus: clampThreshold(base + 0.05),
+                truck: clampThreshold(base + 0.05)
+            };
+            saveSettings();
+            syncSettingsUI();
+        }
+
+        function updateThresholdSetting(cls, val) {
+            appSettings.thresholds[cls] = parseInt(val, 10) / 100;
+            document.getElementById(`set-th-${cls}-val`).innerText = `${val}%`;
+            if (cls === 'car') {
+                appSettings.baseConfidence = appSettings.thresholds.car;
+                const confSlider = document.getElementById('conf-slider');
+                const confVal = document.getElementById('conf-value');
+                const setConfSlider = document.getElementById('set-conf-global');
+                const setConfVal = document.getElementById('set-conf-global-val');
+                if (confSlider) confSlider.value = val;
+                if (confVal) confVal.innerText = `${val}%`;
+                if (setConfSlider) setConfSlider.value = val;
+                if (setConfVal) setConfVal.innerText = `${val}%`;
+            }
+            saveSettings();
+        }
+
+        function updateIouSetting(val) {
+            appSettings.iouThreshold = parseInt(val, 10) / 100;
+            document.getElementById('set-iou-val').innerText = `${val}%`;
+            saveSettings();
+        }
+
+        function updateFpsLimit(val) {
+            appSettings.fpsLimit = parseInt(val, 10);
+            document.getElementById('set-fps-limit').value = String(appSettings.fpsLimit);
+            document.getElementById('quick-fps-select').value = String(appSettings.fpsLimit);
+            saveSettings();
+            showToast(appSettings.fpsLimit === 0 ? 'FPS AI: Max' : `Eco Mode: ${appSettings.fpsLimit} FPS`);
+        }
+
+        async function changeTfBackend(backend) {
+            appSettings.backend = backend;
+            saveSettings();
+            try {
+                await tf.setBackend(backend);
+                await tf.ready();
+                statusBadge.innerHTML = `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-secondary animate-pulse shrink-0"></span>
+                                         <span class="font-mono text-[10px] sm:text-xs text-primary tracking-wider whitespace-nowrap">YOLOv8 (${tf.getBackend().toUpperCase()})</span>`;
+                showToast(`Backend diganti ke ${backend.toUpperCase()}`);
+            } catch {
+                showToast('Gagal mengganti backend TF.js');
+            }
+        }
+
+        function updateNetworkSetting(key, val) {
+            appSettings[key] = val.trim();
+            saveSettings();
+        }
+
+        function resetSettingsToDefault() {
+            appSettings = structuredClone(DEFAULT_SETTINGS);
+            saveSettings();
+            syncSettingsUI();
+            showToast('Pengaturan dikembalikan ke default');
+        }
+
+        // ==========================
+        // 8. STATIC IMAGE ANALYSIS
         // ==========================
         const imageInput = document.getElementById('image-upload-input');
         const previewImg = document.getElementById('preview-img');
@@ -885,64 +2172,46 @@
         const imgCtx = overlayImgCanvas.getContext('2d');
         const placeholder = document.getElementById('img-placeholder');
         const btnDetectImg = document.getElementById('btn-detect-img');
-        let lastImageDetection = null;
+        let lastImageDetections = null;
 
         imageInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    previewImg.src = event.target.result;
-                    previewImg.classList.remove('hidden');
-                    overlayImgCanvas.classList.remove('hidden');
-                    placeholder.classList.add('hidden');
-                    btnDetectImg.classList.remove('hidden');
-                    lastImageDetection = null;
-                    
-                    imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
-                    document.getElementById('img-total').innerText = "0";
-                    document.getElementById('img-details-list').innerHTML = `<li class="text-on-surface-variant text-center py-4">Siap untuk dianalisis.</li>`;
-                };
-                reader.readAsDataURL(file);
-            }
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                previewImg.src = event.target.result;
+                previewImg.classList.remove('hidden');
+                overlayImgCanvas.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                btnDetectImg.classList.remove('hidden');
+                lastImageDetections = null;
+                imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
+                document.getElementById('img-total').innerText = "0";
+                document.getElementById('img-details-list').innerHTML = `<li class="text-on-surface-variant text-center py-4">Siap untuk dianalisis.</li>`;
+            };
+            reader.readAsDataURL(file);
         });
 
         btnDetectImg.addEventListener('click', async () => {
             if (!model || !previewImg.src) return;
-            
             const originalBtnHtml = btnDetectImg.innerHTML;
             btnDetectImg.innerHTML = `<span class="material-symbols-outlined animate-spin text-[20px]">sync</span> Analyzing...`;
-            
+
             setTimeout(async () => {
-                const netInputSize = 640;
-                const imgW = previewImg.naturalWidth;
-                const imgH = previewImg.naturalHeight;
-                const scale = Math.min(netInputSize / imgW, netInputSize / imgH);
-                
-                const padX = (netInputSize - (imgW * scale)) / 2;
-                const padY = (netInputSize - (imgH * scale)) / 2;
-
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = netInputSize;
-                tempCanvas.height = netInputSize;
-                const tCtx = tempCanvas.getContext('2d');
-                tCtx.fillStyle = 'black';
-                tCtx.fillRect(0, 0, netInputSize, netInputSize);
-                tCtx.drawImage(previewImg, padX, padY, imgW * scale, imgH * scale);
-
-                const predictions = await tf.tidy(() => {
-                    const img = tf.browser.fromPixels(tempCanvas).toFloat().div(255.0).expandDims(0);
-                    const result = model.execute(img);
-                    return processOutput(result.arraySync()[0], 0.20);
-                });
-
-                lastImageDetection = { predictions, scale, padX, padY };
-                renderImageResults(predictions, scale, padX, padY);
-                btnDetectImg.innerHTML = originalBtnHtml; 
-            }, 50);
+                const imgConf = parseInt(document.getElementById('img-conf-slider').value, 10) / 100;
+                const { detections } = await runYoloInference(
+                    previewImg,
+                    previewImg.naturalWidth,
+                    previewImg.naturalHeight,
+                    imgConf
+                );
+                lastImageDetections = detections;
+                renderImageResults(detections);
+                btnDetectImg.innerHTML = originalBtnHtml;
+            }, 30);
         });
 
-        function renderImageResults(preds, netScale, padX, padY) {
+        function renderImageResults(detections) {
             overlayImgCanvas.width = previewImg.clientWidth;
             overlayImgCanvas.height = previewImg.clientHeight;
             imgCtx.clearRect(0, 0, overlayImgCanvas.width, overlayImgCanvas.height);
@@ -951,40 +2220,21 @@
             const displayScale = Math.min(overlayImgCanvas.width / previewImg.naturalWidth, overlayImgCanvas.height / previewImg.naturalHeight);
             const displayPadX = (overlayImgCanvas.width - (previewImg.naturalWidth * displayScale)) / 2;
             const displayPadY = (overlayImgCanvas.height - (previewImg.naturalHeight * displayScale)) / 2;
-            
-            let counts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
-            let filteredPreds = [];
 
-            preds.forEach(p => {
-                const [x, y, w, h] = p.bbox;
-                const [cX, cY] = [x + (w / 2), y + (h / 2)];
-                
-                const isDuplicate = filteredPreds.some(existing => {
-                    const [ex, ey, ew, eh] = existing.bbox;
-                    const [ecX, ecY] = [ex + (ew / 2), ey + (eh / 2)];
-                    const distance = Math.sqrt(Math.pow(cX - ecX, 2) + Math.pow(cY - ecY, 2));
-                    return (existing.class === p.class) && (distance < (w * 0.15));
-                });
+            const counts = { bus: 0, car: 0, motorcycle: 0, truck: 0 };
 
-                if (!isDuplicate) filteredPreds.push(p);
-            });
-
-            filteredPreds.forEach(p => {
+            detections.forEach(p => {
                 counts[p.class]++;
-                const origX = (p.bbox[0] - padX) / netScale;
-                const origY = (p.bbox[1] - padY) / netScale;
-                const origW = p.bbox[2] / netScale;
-                const origH = p.bbox[3] / netScale;
+                const [ox, oy, ow, oh] = p.bbox;
+                const rx = (ox * displayScale) + displayPadX;
+                const ry = (oy * displayScale) + displayPadY;
+                const rw = ow * displayScale;
+                const rh = oh * displayScale;
 
-                const rx = (origX * displayScale) + displayPadX;
-                const ry = (origY * displayScale) + displayPadY;
-                const rw = origW * displayScale;
-                const rh = origH * displayScale;
-
-                imgCtx.strokeStyle = "#38bdf8"; 
-                imgCtx.lineWidth = isSmall ? 2 : 3; 
+                imgCtx.strokeStyle = "#38bdf8";
+                imgCtx.lineWidth = isSmall ? 2 : 3;
                 imgCtx.strokeRect(rx, ry, rw, rh);
-                
+
                 imgCtx.font = isSmall ? "bold 10px JetBrains Mono" : "bold 14px JetBrains Mono";
                 const labelText = `${p.class.toUpperCase()} ${Math.round(p.score * 100)}%`;
                 const labelHeight = isSmall ? 18 : 24;
@@ -993,35 +2243,35 @@
                 imgCtx.fillStyle = "#38bdf8";
                 imgCtx.fillRect(rx, labelY - labelHeight, imgCtx.measureText(labelText).width + (isSmall ? 10 : 16), labelHeight);
 
-                imgCtx.fillStyle = "#060e20"; 
+                imgCtx.fillStyle = "#060e20";
                 imgCtx.fillText(labelText, rx + (isSmall ? 4 : 6), labelY - (isSmall ? 5 : 7));
             });
 
-            const total = filteredPreds.length;
+            const total = detections.length;
             document.getElementById('img-total').innerText = total;
-            
             const listEl = document.getElementById('img-details-list');
             listEl.innerHTML = '';
-            
+
             if (total === 0) {
                 listEl.innerHTML = `<li class="text-error text-center py-4">Tidak ada kendaraan terdeteksi.</li>`;
             } else {
-                if(counts.car > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Mobil (Car)</span><span class="text-primary">${counts.car}</span></li>`;
-                if(counts.motorcycle > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Motor (Motorcycle)</span><span class="text-primary">${counts.motorcycle}</span></li>`;
-                if(counts.bus > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Bus</span><span class="text-primary">${counts.bus}</span></li>`;
-                if(counts.truck > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Truk (Truck)</span><span class="text-primary">${counts.truck}</span></li>`;
+                if (counts.car > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Mobil (Car)</span><span class="text-primary">${counts.car}</span></li>`;
+                if (counts.motorcycle > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Motor (Motorcycle)</span><span class="text-primary">${counts.motorcycle}</span></li>`;
+                if (counts.bus > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Bus</span><span class="text-primary">${counts.bus}</span></li>`;
+                if (counts.truck > 0) listEl.innerHTML += `<li class="flex justify-between border-b border-white/5 pb-2"><span>Truk (Truck)</span><span class="text-primary">${counts.truck}</span></li>`;
             }
         }
 
-        // Gambar ulang bounding box gambar statis jika orientasi layar HP berubah
         window.addEventListener('resize', () => {
-            if (lastImageDetection && !document.getElementById('view-image').classList.contains('hidden')) {
-                const { predictions, scale, padX, padY } = lastImageDetection;
-                renderImageResults(predictions, scale, padX, padY);
+            if (lastImageDetections && !document.getElementById('view-image').classList.contains('hidden')) {
+                renderImageResults(lastImageDetections);
             }
         });
 
-        // Initialize on page load
+        // ==========================
+        // 9. BOOTSTRAP
+        // ==========================
+        syncSettingsUI();
         renderCctvList();
         initAI();
     </script>
